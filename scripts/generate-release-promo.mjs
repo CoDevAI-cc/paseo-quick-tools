@@ -117,6 +117,7 @@ function truncateToGraphemes(text, maxGraphemes) {
 function buildSocialPost({ name, tag, highlight, repoUrl, installCmd }) {
   const header = `${name} ${tag} for Paseo is out!`;
   const footer = [
+    `Try the interactive demo (fictional data): ${demoUrl}`,
     `GitHub & docs: ${repoUrl}`,
     `Install: ${installCmd}`,
     `#Paseo #AIAgents #DevTools`,
@@ -142,6 +143,7 @@ function main() {
   const tag = args.tag || `v${version}`;
   const paseoReq = manifest.requirements?.paseo ?? ">=0.17.3";
   const repoUrl = "https://github.com/CoDevAI-cc/paseo-quick-tools";
+  const demoUrl = "https://codevai-cc.github.io/paseo-quick-tools/";
   const installCmd = "paseo plugin install git:CoDevAI-cc/paseo-quick-tools";
 
   let releaseNotes = "";
@@ -186,7 +188,8 @@ function main() {
     `## What's New in ${tag}`,
     releaseNotes,
     "",
-    `- Screenshots (fictional data only): ${repoUrl}#interface-preview`,
+    `- Live interactive demo (fictional data only): ${demoUrl}`,
+    `- Screenshots: ${repoUrl}#interface-preview`,
     `- GitHub & Docs: ${repoUrl}`,
     `- Install: \`${installCmd}\``,
   ].join("\n");
@@ -208,7 +211,8 @@ function main() {
     `## ${tag} 更新摘要`,
     releaseNotes,
     "",
-    `- 截图预览（纯虚构脱敏数据）：${repoUrl}#interface-preview`,
+    `- 在线交互沙盒（免安装，纯虚构脱敏数据）：${demoUrl}`,
+    `- 截图预览：${repoUrl}#interface-preview`,
     `- 开源仓库：${repoUrl}`,
     `- 安装命令：\`${installCmd}\``,
   ].join("\n");
