@@ -67,7 +67,9 @@ function computeNextVersion(currentVersion, target) {
 }
 
 function git(args, options = {}) {
-  return execFileSync("git", args, { cwd: rootDir, encoding: "utf8", ...options }).trim();
+  // stdio: "inherit" (used for push) yields no capturable stdout.
+  const output = execFileSync("git", args, { cwd: rootDir, encoding: "utf8", ...options });
+  return typeof output === "string" ? output.trim() : "";
 }
 
 function runNpm(scriptName) {

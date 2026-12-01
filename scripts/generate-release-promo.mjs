@@ -94,7 +94,12 @@ function getRecentCommits(targetTag) {
     }
 
     const out = execFileSync("git", logArgs, { cwd: rootDir, encoding: "utf8" }).trim();
-    if (out) return out;
+    if (out) {
+      // Release commits are ceremony, not highlights; skip them when the tag
+      // points at the chore(release) commit itself.
+      const meaningful = out.split("\n").filter((line) => !/^-\s+chore\(release\)/.test(line));
+      if (meaningful.length > 0) return meaningful.join("\n");
+    }
   } catch {
     // fallback below
   }
