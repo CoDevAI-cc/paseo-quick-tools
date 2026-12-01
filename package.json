@@ -35,7 +35,7 @@
   ],
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p preview/tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "oxlint",
     "format": "oxfmt .",

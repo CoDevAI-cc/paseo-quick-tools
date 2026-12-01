@@ -10,6 +10,7 @@ Quick Tools (`@paseo-plugin/quick-tools`) is a Paseo plugin for one-click quick 
 - `server/` — Node.js (`>=22.13.0`) daemon modules (quick prompts store with atomic `0600` writes and legacy migration, workspace tagger, host capability detection).
 - `shared/` — Pure logic and Zod contracts (`shared/contracts.ts`: RPC definitions, host settings schema, built-in prompt defaults, color palettes) shared by client and daemon.
 - `tests/` — Vitest unit, component interaction, host-module boundary, and server-entry guard tests. Excluded from `package.json` `files`.
+- `preview/` — Dev-only harness that renders the real client components with fictional data (`node preview/build.mjs`, hash-routed scenes in `preview/showcase.tsx`); used to regenerate `assets/screenshots/`. Excluded from the root `tsconfig.json` but covered by its own `preview/tsconfig.json` in `npm run typecheck`.
 - `docs/` — End-user documentation (`docs/guide.md`, `docs/guide.zh-CN.md`).
 - `assets/` — Plugin logo (`logo.svg`, `logo-mono.svg`, `logo.png`); `logo.png` is referenced by `paseo-plugin.json` `icon`.
 
@@ -47,4 +48,4 @@ paseo plugin logs quick-tools
 
 - **Trust Boundary**: Paseo plugins are unsandboxed, trusted code. Server code runs under the Paseo daemon OS user on the host; client contributions run inside the Paseo App process. Keep the plugin free of third-party runtime dependencies.
 - **Assets**: `assets/` ships in the npm tarball because `paseo-plugin.json` `icon` references `assets/logo.png`; keep `logo.svg`, `logo-mono.svg`, and `logo.png` visually in sync.
-- **Versioning**: Package version (`package.json`) and `vX.Y.Z` Git tags must match (`RELEASING.md`). `.github/workflows/release.yml` validates tag/version parity before publishing a GitHub Release. Do not bump the package version unless preparing a release.
+- **Versioning**: Package version (`package.json`), bilingual README version badges (`README.md`, `README.zh-CN.md`), and `vX.Y.Z` Git tags must match (`RELEASING.md`). `.github/workflows/release.yml` validates tag/version parity before publishing a GitHub Release. Do not bump the package version unless preparing a release.

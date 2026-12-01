@@ -1,10 +1,23 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-<img src="assets/logo.svg" width="72" alt="Quick Tools logo">
+<p align="center">
+  <img src="assets/logo.svg" width="120" height="120" alt="Quick Tools logo">
+</p>
 
-# Quick Tools (`@paseo-plugin/quick-tools`)
+<h1 align="center">Quick Tools</h1>
 
-Quick Tools 是面向 Paseo 的快捷效率插件，提供一键快捷提示词、斜杠快捷指令、工作区信息与快捷复制浮窗，以及 `Local` / `WT` 工作区自动标签管理。
+<p align="center">
+  <strong>面向 <a href="https://paseo.sh">Paseo</a> 的一键快捷提示词、斜杠快捷指令、工作区快捷浮窗与自动 <code>Local</code> / <code>WT</code> 标签。</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/CoDevAI-cc/paseo-quick-tools/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/CoDevAI-cc/paseo-quick-tools/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Paseo 0.17.3 or later" src="https://img.shields.io/badge/Paseo-0.17.3%2B-8b5cf6">
+  <img alt="Node 22.13 or later" src="https://img.shields.io/badge/Node-22.13%2B-339933">
+  <img alt="Desktop, web and mobile" src="https://img.shields.io/badge/runs%20on-desktop%20%C2%B7%20web%20%C2%B7%20mobile-0ea5e9">
+  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-10b981">
+  <img alt="Apache-2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-blue">
+</p>
 
 ## 界面预览
 

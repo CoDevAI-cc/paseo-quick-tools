@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 
 /**
  * Dev-only mock of the Paseo plugin host (`@getpaseo/plugin/client` and
@@ -438,8 +438,8 @@ export function SettingsCard({ children }: { children: React.ReactNode }) {
 function settingRowStyle() {
   return {
     flexDirection: "row" as const,
-    alignItems: "center",
-    justifyContent: "space-between",
+    alignItems: "center" as const,
+    justifyContent: "space-between" as const,
     gap: 16,
     padding: 12,
     borderBottomWidth: 1,
@@ -538,10 +538,12 @@ export function SettingsAction({
         disabled={disabled}
         onPress={onPress}
         style={({ pressed }) => ({
-          background: pressed ? "#333a48" : "#262a33",
-          border: "1px solid #2e323c",
+          backgroundColor: pressed ? "#333a48" : "#262a33",
+          borderWidth: 1,
+          borderColor: "#2e323c",
           borderRadius: 6,
-          padding: "5px 12px",
+          paddingHorizontal: 12,
+          paddingVertical: 5,
           opacity: disabled ? 0.5 : 1,
         })}
       >
@@ -550,7 +552,3 @@ export function SettingsAction({
     </View>
   );
 }
-
-export const previewStyles = StyleSheet.create({
-  page: { fontFamily: "system-ui, -apple-system, sans-serif" },
-});

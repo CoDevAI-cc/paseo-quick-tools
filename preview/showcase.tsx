@@ -1,11 +1,12 @@
 import React from "react";
-import { Icon, previewStore, previewStyles } from "./host.js";
+import { Icon, previewStore } from "./host.js";
 import { QuickToolsPopover } from "../client/popover.js";
 import { QuickPromptsModal } from "../client/modal.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
+import type { PluginTheme } from "@getpaseo/plugin";
 import type { QuickPromptItem } from "../shared/contracts.js";
 
-export const THEME = {
+export const THEME: PluginTheme = {
   colors: {
     surface0: "#17181d",
     surface1: "#1e2128",
@@ -14,6 +15,9 @@ export const THEME = {
     foreground: "#e6e9ef",
     foregroundMuted: "#8a91a0",
     accent: "#6c9ef8",
+    accentForeground: "#ffffff",
+    statusSuccess: "#3fb950",
+    statusWarning: "#d29922",
     statusDanger: "#e5484d",
   },
 };
@@ -324,10 +328,12 @@ export function PopoverScene() {
               }}
             >
               <QuickToolsPopover
+                context="agent"
                 workspaceId="ws-checkout-flow"
                 agentId="agent-checkout-flow"
                 theme={THEME}
-                layout={{ compact: false }}
+                host={{ id: "mac-studio-01", label: "mac-studio-01" }}
+                layout={{ compact: false, platform: "web" }}
                 close={() => {}}
                 onOpenSettings={() => {}}
               />
@@ -358,13 +364,13 @@ export function SettingsScene() {
   previewStore.globalItems = FICTIONAL_ITEMS;
   return (
     <div
-      className={previewStyles.page}
       style={{
         minHeight: "100vh",
         background: "#0f1115",
         display: "flex",
         justifyContent: "center",
         paddingTop: 44,
+        fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
       <div style={{ width: 520 }}>
@@ -373,7 +379,11 @@ export function SettingsScene() {
           <span style={{ fontSize: 16, fontWeight: 700, color: "#e6e9ef" }}>Quick Tools</span>
           <span style={{ fontSize: 12, color: "#78808f" }}>Settings → Plugins → Quick Tools</span>
         </div>
-        <QuickPromptsSettingsScreen theme={THEME} />
+        <QuickPromptsSettingsScreen
+          theme={THEME}
+          host={{ id: "mac-studio-01", label: "mac-studio-01" }}
+          layout={{ compact: false, platform: "web" }}
+        />
       </div>
     </div>
   );
