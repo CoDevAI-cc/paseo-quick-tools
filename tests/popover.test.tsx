@@ -2,9 +2,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import { useWorkspace } from "@getpaseo/plugin/client";
+import { useComposers, useWorkspace } from "@getpaseo/plugin/client";
 import { QuickToolsPopover } from "../client/popover.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
+import { executeQuickPrompt } from "../client/prompt-executor.js";
 import {
   WORKSPACE_LABEL_COLOR_PALETTE,
   WORKSPACE_LABEL_LIGHT_COLOR_PALETTE,
@@ -16,40 +17,46 @@ const mockToastShow = vi.fn();
 const mockToastError = vi.fn();
 const mockSaveSettings = vi.fn().mockResolvedValue(true);
 
+const STABLE_AGENT = { status: "idle", cwd: "/repos/demo", labels: [] };
+const STABLE_WORKSPACE = {
+  projectId: "test-proj",
+  kind: "worktree",
+  branch: "feat/quick-tools",
+  directory: "/repos/demo/.worktrees/feat-quick-tools",
+};
+const mockTimelineRefetch = vi.fn().mockResolvedValue({ entries: [] });
+const mockAgentRef = vi.fn(() => ({
+  timeline: {
+    refetch: mockTimelineRefetch,
+  },
+}));
+const STABLE_PASEO = {
+  agents: {
+    ref: mockAgentRef,
+  },
+};
+const STABLE_SETTINGS = {
+  status: "ready",
+  revision: "rev-1",
+  saving: false,
+  saveError: null,
+  save: mockSaveSettings,
+  values: {
+    aiSuggestions: true,
+    autoLabelWorkspaces: true,
+    localLabelColor: "emerald",
+    worktreeLabelColor: "amber",
+  },
+};
 const EMPTY_COMPOSERS: readonly unknown[] = [];
 
 // Mock @getpaseo/plugin/client hooks
 vi.mock("@getpaseo/plugin/client", () => ({
-  useAgent: vi.fn(() => ({ status: "idle", cwd: "/repos/demo", labels: [] })),
-  useWorkspace: vi.fn(() => ({
-    projectId: "test-proj",
-    kind: "worktree",
-    branch: "feat/quick-tools",
-    directory: "/repos/demo/.worktrees/feat-quick-tools",
-  })),
-  usePaseo: vi.fn(() => ({
-    agents: {
-      ref: vi.fn(() => ({
-        timeline: {
-          refetch: vi.fn().mockResolvedValue({ entries: [] }),
-        },
-      })),
-    },
-  })),
+  useAgent: vi.fn(() => STABLE_AGENT),
+  useWorkspace: vi.fn(() => STABLE_WORKSPACE),
+  usePaseo: vi.fn(() => STABLE_PASEO),
   useComposers: vi.fn(() => EMPTY_COMPOSERS),
-  useSettings: vi.fn(() => ({
-    status: "ready",
-    revision: "rev-1",
-    saving: false,
-    saveError: null,
-    save: mockSaveSettings,
-    values: {
-      aiSuggestions: true,
-      autoLabelWorkspaces: true,
-      localLabelColor: "emerald",
-      worktreeLabelColor: "amber",
-    },
-  })),
+  useSettings: vi.fn(() => STABLE_SETTINGS),
   useRpc: vi.fn((contract) => {
     if (contract.name.includes("workspace_labels.sync")) {
       return mockSyncLabels;
@@ -292,6 +299,51 @@ describe("QuickToolsPopover", () => {
     expect(computedLocalTextStyle.color).toMatch(/62,\s*110,\s*93/);
     expect(WORKSPACE_LABEL_LIGHT_COLOR_PALETTE.emerald.text).toBe("#3e6e5d");
     expect(WORKSPACE_LABEL_COLOR_PALETTE.emerald.text).toBe("#6cae96");
+  });
+
+  it("forwards active composer from useComposers to executeQuickPrompt when clicking a prompt chip", async () => {
+    const mockComposer = { setModel: vi.fn(async () => {}) };
+    vi.mocked(useComposers).mockReturnValue([mockComposer] as any);
+    const close = vi.fn();
+
+    const { getByTestId } = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-1"
+        theme={
+          {
+            colors: {
+              surface0: "#111",
+              surface1: "#222",
+              surface2: "#333",
+              border: "#444",
+              foreground: "#fff",
+              foregroundMuted: "#888",
+              accent: "#3b82f6",
+            },
+          } as any
+        }
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={close}
+        context="agent"
+      />,
+    );
+
+    const chip = await waitFor(() => getByTestId("quick-prompt-chip-p1"));
+    fireEvent.click(chip);
+
+    await waitFor(() => {
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(executeQuickPrompt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agentId: "agent-1",
+          composer: mockComposer,
+          item: expect.objectContaining({ id: "p1" }),
+        }),
+      );
+    });
+    vi.mocked(useComposers).mockReturnValue(EMPTY_COMPOSERS as any);
   });
 });
 

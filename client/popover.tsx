@@ -141,7 +141,7 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
         agentId,
         paseo,
         composer: activeComposer,
-        onToastError: (msg) => toast.show(msg),
+        onToastError: (msg) => toast.error(msg),
       });
     },
     [activeComposer, agentId, close, paseo, toast],

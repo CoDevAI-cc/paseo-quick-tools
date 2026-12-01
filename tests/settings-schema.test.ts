@@ -17,6 +17,9 @@ function assertNoTransformOrCatch(
         innerType?: unknown;
         shape?: Record<string, unknown>;
         element?: unknown;
+        keyType?: unknown;
+        valueType?: unknown;
+        items?: unknown[];
         options?: unknown[];
         getter?: () => unknown;
       };
@@ -30,6 +33,16 @@ function assertNoTransformOrCatch(
 
   if (def.innerType) assertNoTransformOrCatch(def.innerType, label, visited);
   if (def.element) assertNoTransformOrCatch(def.element, label, visited);
+  if (def.keyType) assertNoTransformOrCatch(def.keyType, `${label}.<key>`, visited);
+  if (def.valueType) assertNoTransformOrCatch(def.valueType, `${label}.<value>`, visited);
+  if (typeof def.getter === "function") {
+    assertNoTransformOrCatch(def.getter(), label, visited);
+  }
+  if (Array.isArray(def.items)) {
+    for (const item of def.items) {
+      assertNoTransformOrCatch(item, label, visited);
+    }
+  }
   if (def.shape) {
     for (const [k, v] of Object.entries(def.shape)) {
       assertNoTransformOrCatch(v, `${label}.${k}`, visited);
