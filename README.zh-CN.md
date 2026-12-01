@@ -1,8 +1,18 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
+<img src="assets/logo.svg" width="72" alt="Quick Tools logo">
+
 # Quick Tools (`@paseo-plugin/quick-tools`)
 
 Quick Tools 是面向 Paseo 的快捷效率插件，提供一键快捷提示词、斜杠快捷指令、工作区信息与快捷复制浮窗，以及 `Local` / `WT` 工作区自动标签管理。
+
+## 界面预览
+
+![Quick Tools 输入框浮窗：工作区信息、标签同步与快捷提示词网格](assets/screenshots/composer-popover.png)
+
+![快捷提示词管理器：触发规则、斜杠指令、图标与配色徽章](assets/screenshots/quick-prompts-manager.png)
+
+![Quick Tools 插件设置：AI 选项提取与工作区标签策略](assets/screenshots/plugin-settings.png)
 
 ## 核心能力
 
@@ -74,6 +84,8 @@ paseo plugin ls
 - **插件设置页**：`Settings → Plugins → Quick Tools` — 控制 AI 选项提取开关、打开提示词管理弹窗、配置工作区自动打标与徽章配色，并手动触发全量标签同步。
 - **命令中心**：`Configure Quick Tools`（`quick-tools-settings`）可直达插件设置页。
 - **斜杠指令**：配置了 `shortcut` 且已启用的提示词会在 Agent 输入框自动注册 `/<shortcut>`。
+
+分步操作细节请参阅[用户指南](./docs/guide.zh-CN.md)。
 
 ## 许可证
 

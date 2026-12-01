@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Quick Tools">
+  <title>Quick Tools</title>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="none" stroke="currentColor" stroke-width="6"/>
+  <path d="M64 24 C66.4 39.2 69.8 42.6 85 45 C69.8 47.4 66.4 50.8 64 66 C61.6 50.8 58.2 47.4 43 45 C58.2 42.6 61.6 39.2 64 24 Z" fill="currentColor"/>
+  <path d="M92 58 C93.2 65 95 66.8 102 68 C95 69.2 93.2 71 92 78 C90.8 71 89 69.2 82 68 C89 66.8 90.8 65 92 58 Z" fill="currentColor"/>
+  <path d="M34 62 C34.8 67 36.2 68.4 41.2 69.2 C36.2 70 34.8 71.4 34 76.4 C33.2 71.4 31.8 70 26.8 69.2 C31.8 68.4 33.2 67 34 62 Z" fill="currentColor"/>
+  <circle cx="36" cy="92" r="4.5" fill="currentColor"/>
+  <rect x="46" y="88" width="48" height="8" rx="4" fill="currentColor" fill-opacity="0.6"/>
+  <circle cx="36" cy="106" r="4.5" fill="currentColor"/>
+  <rect x="46" y="102" width="34" height="8" rx="4" fill="currentColor" fill-opacity="0.4"/>
+</svg>

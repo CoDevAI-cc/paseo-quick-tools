@@ -1,8 +1,18 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
+<img src="assets/logo.svg" width="72" alt="Quick Tools logo">
+
 # Quick Tools (`@paseo-plugin/quick-tools`)
 
 Quick Tools is a Paseo plugin for one-click quick prompts, slash shortcuts, workspace quick inspection/copy actions, and automated `Local` / `WT` workspace labeling.
+
+## Interface Preview
+
+![Quick Tools composer popover with workspace info, label sync actions, and quick prompt grid](assets/screenshots/composer-popover.png)
+
+![Quick Prompts manager modal with triggers, shortcuts, icons, and color badges](assets/screenshots/quick-prompts-manager.png)
+
+![Quick Tools plugin settings with AI suggestions and workspace label policies](assets/screenshots/plugin-settings.png)
 
 ## Core Capabilities
 
@@ -74,6 +84,8 @@ paseo plugin ls
 - **Plugin Settings**: `Settings → Plugins → Quick Tools` — toggle AI ephemeral suggestions, open the Quick Prompts Manager modal, toggle auto-labeling, configure `Local` / `WT` badge colors, and trigger workspace label sync.
 - **Command Center**: `Configure Quick Tools` (`quick-tools-settings`) opens plugin settings directly.
 - **Slash Commands**: Enabled prompts with a `shortcut` register `/<shortcut>` in active agent composers.
+
+For step-by-step usage details, see the [User Guide](./docs/guide.md).
 
 ## License
 

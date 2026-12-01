@@ -10,5 +10,11 @@
   },
   "requirements": {
     "paseo": ">=0.17.3"
-  }
+  },
+  "icon": "assets/logo.png",
+  "media": [
+    "assets/screenshots/composer-popover.png",
+    "assets/screenshots/quick-prompts-manager.png",
+    "assets/screenshots/plugin-settings.png"
+  ]
 }
