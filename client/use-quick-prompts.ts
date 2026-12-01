@@ -46,7 +46,7 @@ export function useGlobalQuickPrompts() {
       const res = await getGlobalRpc({});
       cachedGlobalItems = res.items;
       setItems(res.items);
-    } catch (err) {
+    } catch {
       if (!cachedGlobalItems) {
         setItems([...DEFAULT_QUICK_PROMPT_ITEMS]);
       }

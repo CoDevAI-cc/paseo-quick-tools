@@ -6,7 +6,6 @@ import {
   type QuickPromptItem,
   type QuickPromptTriggerType,
   type QuickPromptColor,
-  DEFAULT_QUICK_PROMPT_ITEMS,
 } from "../shared/contracts.js";
 import { PROMPT_COLOR_PALETTE, COMMON_PROMPT_ICONS } from "./color-palette.js";
 
@@ -79,7 +78,7 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
   globalItems,
   projectItems = [],
   disabledGlobalIds = [],
-  order,
+  order: _order,
   onSaveGlobalItems,
   onResetGlobalDefaults,
   onSaveProjectConfig,

@@ -24,7 +24,7 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
     },
   ),
   ScrollView: ({ children, style, contentContainerStyle }: any) => (
-    <div style={{ ...(style ?? {}), ...(contentContainerStyle ?? {}) }}>{children}</div>
+    <div style={{ ...style, ...contentContainerStyle }}>{children}</div>
   ),
   TextInput: ({ onChangeText, ...props }: any) => (
     <input onChange={(e: any) => onChangeText?.(e.target.value)} {...props} />

@@ -96,7 +96,7 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
   Icon: vi.fn(({ name }) => <span data-testid={`icon-${name}`}>{name}</span>),
   Modal: Object.assign(() => null, { Content: () => null }),
   ScrollView: ({ children, style, contentContainerStyle }: any) => (
-    <div style={{ ...(style ?? {}), ...(contentContainerStyle ?? {}) }}>{children}</div>
+    <div style={{ ...style, ...contentContainerStyle }}>{children}</div>
   ),
   TextInput: () => null,
   SettingsSection: ({ title, children }: any) => (

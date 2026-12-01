@@ -1,9 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import {
-  extractEphemeralOptions,
-  cleanOptionTitle,
-  type ExtractorDiagnostic,
-} from "../client/ephemeral-option-extractor.js";
+import { describe, expect, it } from "vitest";
+import { extractEphemeralOptions, cleanOptionTitle } from "../client/ephemeral-option-extractor.js";
 
 describe("ephemeral-option-extractor", () => {
   describe("diagnostic logging", () => {

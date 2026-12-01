@@ -13,9 +13,6 @@ const reactNativeWebEntry = require.resolve("react-native-web");
 // transitive DOM lib reference does not pollute `tsconfig.json` (ES2023 + node).
 export default {
   root: pluginRoot,
-  esbuild: {
-    jsx: "automatic",
-  },
   resolve: {
     extensions: [
       ".web.mjs",
