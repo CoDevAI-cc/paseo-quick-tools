@@ -17,7 +17,7 @@ git push origin main v0.1.0
 ```
 
 - **Tag 一致性校验**：推送 `v*` Tag 会自动触发 [`.github/workflows/release.yml`](./.github/workflows/release.yml)，校验 Tag 格式符合 `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$` 且 `tag === "v" + package.json.version`，通过全量校验后生成 GitHub Release 并附带 `.tgz` 分发包。
-- **注册表同步（git 源插件）**：Paseo Registry 对 git 源插件只记录审核通过时的 commit 快照（`artifact.commit`），`getpaseo/plugins` 的 `bump.yml` 仅自动检测 npm 源。为实现发版自动同步，本仓库提供 `npm run registry:sync`（`scripts/sync-paseo-registry.mjs`）：当仓库 Secrets 中配置了具备 fork 与 PR 权限的 `REGISTRY_PR_TOKEN` 时，`release.yml` 会在发版后自动向 `getpaseo/plugins` 提交更新 `plugins/codevai-cc/quick-tools.json` 的 Bump PR；未配置时则运行 `npm run registry:check` 并在 pin 落后时给出 warning，需手动在 `getpaseo/plugins` 提交或请求 re-pin 至 `vX.Y.Z`。
+- **注册表同步（git 源插件）**：Paseo Registry 对 git 源插件只记录审核通过时的 commit 快照（`artifact.commit`），`getpaseo/plugins` 的 `bump.yml` 仅自动检测 npm 源。为实现发版自动同步，本仓库提供 `npm run registry:sync`（`scripts/sync-paseo-registry.mjs`）：当仓库 Secrets 中配置了具备 fork 与 PR 权限的 `REGISTRY_PR_TOKEN` 时，`release.yml` 会在发版后自动向 `getpaseo/plugins` 提交更新 `plugins/codevai-cc/quick-tools.json` 的 Bump PR；无论是否配置 Token，`release.yml` 均会执行必检 `npm run registry:check`（pin 滞后退出码为 `2` 时输出 warning，其余错误直接阻断，详见 §5）。
 
 ## 2. Paseo 兼容性与 Schema 演进规则
 
@@ -60,17 +60,20 @@ npm run pack:check
 
 确认 `package.json` 版本与双语 README 版本徽章一致后，按第 1 节打 Tag 并推送。
 
-## 5. 发版后：注册表 pin 与宿主机更新
+## 5. 发版必检：注册表 pin 与宿主机更新（Mandatory）
+
+每次发布 `vX.Y.Z` 后，**必须**执行 `npm run registry:check` 校验 `package.json`、`origin` tag 与 Paseo Registry (`plugins.paseo.sh`) pin 一致性：
 
 ```bash
-# 1. 注册表 pin 必须与 Tag 一致（package.json ↔ origin tag ↔ registry artifact.commit）
+# 1. 必选检查：验证注册表 pin 是否与 Tag 一致（package.json ↔ origin tag ↔ registry artifact.commit）
 npm run registry:check
 
-# 2. 不一致时：自动向 getpaseo/plugins 提交 Bump PR（需 Classic PAT public_repo 权限，或配置仓库 Secret REGISTRY_PR_TOKEN）
+# 2. 不一致时（新 tag 尚未合入 getpaseo/plugins 时必然发生）：
+#    必须确认已提交 Bump PR（需 Classic PAT public_repo 权限，或由 CI Secret REGISTRY_PR_TOKEN 自动提交）
 npm run registry:sync -- --dry-run
 npm run registry:sync -- --tag v0.1.0
 
-# 3. 若未配置自动化 Token，也可在 getpaseo/plugins 审核 PR 中回复目标 ref（如 v0.1.0）请求重新 pin，然后重跑检查
+# 3. 若未配置自动化 Token，也可在 getpaseo/plugins 审核 PR 中回复目标 ref（如 v0.1.0）请求重新 pin，待上游合入后重跑 npm run registry:check 直至返回 0
 
 # 4. 各宿主机更新并重载
 paseo plugin update quick-tools

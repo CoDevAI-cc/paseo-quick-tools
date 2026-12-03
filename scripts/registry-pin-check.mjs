@@ -2,13 +2,15 @@
 // Compares package.json version, the pushed vX.Y.Z tag, and the Paseo Registry pin.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createKeepAliveAgent, requestHttps } from "./lib/https-json.mjs";
 
 const REGISTRY_ORIGIN = "https://plugins.paseo.sh";
 const REGISTRY_PLUGIN_ID = "codevai-cc/quick-tools";
+const EXIT_PIN_LAG = 2;
 
-function fail(message) {
+function fail(message, exitCode = 1) {
   console.error(`registry:check: ${message}`);
-  process.exit(1);
+  process.exit(exitCode);
 }
 
 function git(args) {
@@ -48,15 +50,18 @@ const tagCommit = tagRefs.get(`refs/tags/${tag}^{}`) ?? tagRefs.get(`refs/tags/$
 if (!tagCommit) fail(`tag ${tag} is not pushed to origin (run: git push origin ${tag})`);
 
 let registry;
+const agent = createKeepAliveAgent();
 try {
-  const res = await fetch(`${REGISTRY_ORIGIN}/plugins/${REGISTRY_PLUGIN_ID}.json`, {
-    signal: AbortSignal.timeout(15000),
-    headers: { accept: "application/json" },
+  const res = await requestHttps(`${REGISTRY_ORIGIN}/plugins/${REGISTRY_PLUGIN_ID}.json`, {
+    agent,
+    headers: { Accept: "application/json", "User-Agent": "paseo-quick-tools-registry-check" },
   });
   if (!res.ok) fail(`registry returned HTTP ${res.status} for ${REGISTRY_PLUGIN_ID}`);
-  registry = await res.json();
+  registry = JSON.parse(res.text);
 } catch (error) {
   fail(`cannot reach registry ${REGISTRY_ORIGIN}: ${error.message}`);
+} finally {
+  agent.destroy();
 }
 
 const pinned = registry?.artifact?.commit;
@@ -77,7 +82,8 @@ if (pinnedRemote && pinnedRemote !== origin) {
 
 if (pinned !== tagCommit) {
   fail(
-    `registry pin ${short(pinned)} does not match ${tag} ${short(tagCommit)}; for git-sourced plugins request a re-pin in getpaseo/plugins with ref ${tag} (RELEASING.md §5)`,
+    `registry pin ${short(pinned)} does not match ${tag} ${short(tagCommit)}; run 'npm run registry:sync -- --tag ${tag}' or request a re-pin in getpaseo/plugins with ref ${tag} (RELEASING.md §5)`,
+    EXIT_PIN_LAG,
   );
 }
 
