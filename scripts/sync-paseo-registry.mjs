@@ -7,6 +7,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createKeepAliveAgent, requestHttps } from "./lib/https-json.mjs";
+
+const ghAgent = createKeepAliveAgent();
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UPSTREAM_OWNER = "getpaseo";
@@ -94,30 +97,29 @@ function resolveToken(dryRun) {
 }
 
 async function ghFetch(apiPath, token, init = {}) {
+  const method = init.method ?? "GET";
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "paseo-quick-tools-registry-sync",
     "X-GitHub-Api-Version": "2022-11-28",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(init.headers ?? {}),
+    ...init.headers,
   };
-  const res = await fetch(`https://api.github.com${apiPath}`, {
-    ...init,
+  const res = await requestHttps(`https://api.github.com${apiPath}`, {
+    agent: ghAgent,
+    method,
     headers,
-    signal: AbortSignal.timeout(15000),
+    body: init.body,
   });
-  const text = await res.text();
   let data = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    data = res.text ? JSON.parse(res.text) : null;
   } catch {
-    data = text;
+    data = res.text;
   }
   if (!res.ok) {
     const msg = typeof data === "object" && data?.message ? data.message : String(data);
-    const err = new Error(
-      `GitHub API ${init.method ?? "GET"} ${apiPath} failed (${res.status}): ${msg}`,
-    );
+    const err = new Error(`GitHub API ${method} ${apiPath} failed (${res.status}): ${msg}`);
     err.status = res.status;
     throw err;
   }
@@ -322,7 +324,17 @@ async function main() {
   console.log(`Opened bump PR: ${pr.html_url}`);
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    if (err instanceof Error) {
+      const causeMsg =
+        err.cause instanceof Error && err.cause.message ? ` (${err.cause.message})` : "";
+      console.error(`${err.message}${causeMsg}`);
+    } else {
+      console.error(String(err));
+    }
+    process.exit(1);
+  })
+  .finally(() => {
+    ghAgent.destroy();
+  });

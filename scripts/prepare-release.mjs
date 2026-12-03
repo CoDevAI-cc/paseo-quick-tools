@@ -141,7 +141,7 @@ function main() {
     console.log(`  version: ${currentVersion} -> ${nextVersion} (tag ${nextTag})`);
     console.log(`  files:   package.json, ${readmeUpdates.map((u) => u.relPath).join(", ")}`);
     console.log(
-      `  push:    ${args.push ? "yes (origin main + tag)" : "no (local commit + tag only)"}`,
+      `  push:    ${args.push ? "yes (origin main + tag, followed by mandatory registry:check)" : "no (local commit + tag only)"}`,
     );
     return;
   }
@@ -162,9 +162,23 @@ function main() {
   if (args.push) {
     git(["push", "origin", branch, nextTag], { stdio: "inherit" });
     console.log(`Pushed ${branch} and ${nextTag} to origin.`);
+    try {
+      runNpm("registry:check");
+    } catch (error) {
+      if (error && typeof error === "object" && "status" in error && error.status === 2) {
+        console.warn(
+          `Mandatory registry check reported pin lag for ${nextTag}. Ensure the getpaseo/plugins bump PR is submitted ('npm run registry:sync -- --tag ${nextTag}') and re-run 'npm run registry:check' after merge.`,
+        );
+      } else {
+        throw error;
+      }
+    }
   } else {
     console.log(`Prepared commit and tag ${nextTag} locally.`);
     console.log(`Next: git push origin ${branch} ${nextTag}`);
+    console.log(
+      `Mandatory after push: npm run registry:check (and 'npm run registry:sync -- --tag ${nextTag}' if pin lags)`,
+    );
   }
 }
 

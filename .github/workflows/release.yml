@@ -50,12 +50,19 @@ jobs:
           generate_release_notes: true
           files: "*.tgz"
 
-      - name: Sync Paseo Registry bump PR (or check pin)
+      - name: Sync Paseo Registry bump PR and run mandatory registry check
         env:
           REGISTRY_PR_TOKEN: ${{ secrets.REGISTRY_PR_TOKEN }}
         run: |
           if [ -n "${REGISTRY_PR_TOKEN//[[:space:]]/}" ]; then
-            npm run registry:sync -- --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" || echo "::warning::Failed to sync Paseo Registry bump PR for ${GITHUB_REF_NAME}. Run 'npm run registry:sync -- --tag ${GITHUB_REF_NAME}' locally (RELEASING.md §5)."
+            npm run registry:sync -- --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
           else
-            npm run registry:check || echo "::warning::Paseo Registry pin does not match ${GITHUB_REF_NAME}. Configure REGISTRY_PR_TOKEN (Classic PAT with public_repo scope) for automatic bump PRs or request a re-pin in getpaseo/plugins with ref ${GITHUB_REF_NAME} (RELEASING.md §5)."
+            echo "::warning::REGISTRY_PR_TOKEN is not configured; run 'npm run registry:sync -- --tag ${GITHUB_REF_NAME}' locally to submit the getpaseo/plugins bump PR (RELEASING.md §5)."
+          fi
+          rc=0
+          npm run registry:check || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::Paseo Registry pin does not yet match ${GITHUB_REF_NAME} (expected while the getpaseo/plugins bump PR is awaiting merge). Re-run 'npm run registry:check' once merged."
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
           fi
