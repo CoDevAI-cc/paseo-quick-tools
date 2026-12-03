@@ -39,14 +39,30 @@ Each prompt item supports:
 
 Built-in prompts can be edited or disabled like any other item and restored via reset in the manager.
 
-## 3. Using the Composer Popover
+## 3. Using the Composer Popover (`Prompts | Skills`)
 
-An active agent composer shows a `Sparkles` pill. Opening it reveals:
+An active agent composer shows a `Sparkles` pill. Opening it defaults to the **Prompts** tab and silently prefetches **Skills** in the background:
 
-- **Workspace summary**: workspace type (`Local` / `WT`), branch name, and directory path.
-- **Quick actions**: copy the workspace directory path and trigger a workspace label sync.
-- **Prompt grid**: a two-column grid of prompts that are currently active for this workspace. Selecting one fills the composer input (and switches the model when the prompt declares `targetModelId`).
-- **AI ephemeral suggestions**: when **AI Suggestions** is enabled, confirmed `[y/n]` questions or choice lists detected in the latest idle assistant message appear as one-tap chips.
+- **Prompts tab**:
+  - **Prompt grid**: a two-column grid of prompts that are currently active for this workspace. Selecting one fills/sends the prompt (and switches the model when the prompt declares `targetModelId`).
+  - **AI ephemeral suggestions**: when **AI Suggestions** is enabled, confirmed `[y/n]` questions or choice lists detected in the latest idle assistant message appear as one-tap chips.
+- **Skills tab**:
+  - **Search & source grouping**: filters discovered `SKILL.md` skills (grouped by `Project`, `Repo`, `Personal`, `Admin`/`Builtin`, `Plugin`) plus session-reported `Built-in skills` and `Built-in commands`.
+  - **Row actions**: tap a row to inspect details, click `Insert` (`CornerDownLeft`) to insert `/<name> ` into the active composer, or click `Pin` to toggle a global quick prompt for `/<name>`.
+  - **Detail & invoke**: enter optional arguments and click **Invoke** to send `/<name> [args]`, **Insert** to populate the composer, or **Pin to Prompts**. Model-invoked skills (`user-invocable: false`) display a notice instead of invocation buttons.
+  - **Open tab**: click the expand icon (`Maximize2`) in the header to open the full-screen **Skills** panel with complete `SKILL.md` instructions and file path copying.
+
+### Supported Skill Discovery Paths
+
+- **Claude**: `.claude/skills` (project up to repo root), `~/.claude/skills`, and `~/.claude/plugins/installed_plugins.json` (`plugin:skill`).
+- **Codex**: `.agents/skills` and `.codex/skills` (project up to repo root), `~/.agents/skills`, `$CODEX_HOME/skills`, and `/etc/codex/skills`.
+- **Hermes**: `$HERMES_HOME/skills` (flat and one-level category folders, skipping `.archive`, `.hub`, `_org`, etc.).
+- **Antigravity**: `.agents/skills` and `.gemini/skills` (project up to repo root), `~/.agents/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, and `~/.gemini/antigravity-cli/builtin/skills`.
+- **OpenCode**: `.opencode/skills` and `.agents/skills` (project up to repo root), `$XDG_CONFIG_HOME/opencode/skills`, `~/.opencode/skills`, and `~/.agents/skills`.
+- **Pi / Oh My Pi**: `.pi/skills`, `.omp/skills`, and `.agents/skills` (project up to repo root), `~/.pi/agent/skills`, `~/.omp/agent/skills`, and `~/.agents/skills`.
+- **Other providers**: surface live session-reported skills and commands via `agent.commands()`.
+
+You can toggle **Enable Skills** and **Show Built-in Commands** under **Skills** in plugin settings.
 
 ## 4. Draft & New Workspace Selector
 
@@ -74,7 +90,7 @@ Ephemeral suggestions are transient by design — they are computed from the liv
 ## 7. Workspace Labeling (`Local` / `WT`)
 
 - **Auto-labeling**: With **Auto-label Workspaces** enabled (default), every newly created non-background workspace is tagged automatically via the `workspace.create.after` hook.
-- **Manual sync**: Use **Sync Now** under **Workspace Labels** in settings to backfill labels on existing workspaces, or copy/sync from the popover.
+- **Manual sync**: Use **Sync Now** under **Workspace Labels** in settings to backfill labels on existing workspaces.
 - **Colors**: `Local` defaults to `sky` and `WT` to `violet`; both can be changed from settings. Changing a color and syncing updates the host label catalog entry and re-colors existing labels.
 - Workspaces that are background or archiving are skipped.
 

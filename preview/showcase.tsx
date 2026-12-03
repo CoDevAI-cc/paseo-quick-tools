@@ -3,6 +3,7 @@ import { Icon, previewStore } from "./host.js";
 import { QuickToolsPopover } from "../client/popover.js";
 import { QuickPromptsModal } from "../client/modal.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
+import { SkillsPanel } from "../client/skills-panel.js";
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { QuickPromptItem } from "../shared/contracts.js";
 
@@ -336,6 +337,7 @@ export function PopoverScene() {
                 layout={{ compact: false, platform: "web" }}
                 close={() => {}}
                 onOpenSettings={() => {}}
+                onOpenSkillsPanel={() => {}}
               />
             </div>
           </div>
@@ -389,8 +391,56 @@ export function SettingsScene() {
   );
 }
 
+export function SkillsScene() {
+  previewStore.globalItems = FICTIONAL_ITEMS;
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#0f1115" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "12px 20px",
+          borderBottom: "1px solid #22252d",
+          background: "#13151b",
+        }}
+      >
+        <Icon name="Sparkles" size={14} color="#8fb0fa" />
+        <span style={{ fontSize: 13, fontWeight: 600, color: "#e6e9ef" }}>Skills</span>
+        <span style={{ fontSize: 12, color: "#78808f" }}>
+          acme-storefront · checkout-flow · feat/checkout-flow
+        </span>
+      </div>
+      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+        <SkillsPanel
+          context="agent"
+          workspaceId="ws-checkout-flow"
+          agentId="agent-checkout-flow"
+          params={{ agentId: "agent-checkout-flow" }}
+          revision={1}
+          tab={{
+            setModified: () => {},
+            state: undefined,
+            setState: () => {},
+          }}
+          theme={THEME}
+          host={{ id: "mac-studio-01", label: "mac-studio-01" }}
+          layout={{ compact: false, platform: "web" }}
+          navigation={{
+            openAgent: () => {},
+            openWorkspace: () => {},
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export const SCENES: Record<string, () => React.ReactElement> = {
   popover: PopoverScene,
+  skills: SkillsScene,
   manager: ManagerScene,
   settings: SettingsScene,
 };

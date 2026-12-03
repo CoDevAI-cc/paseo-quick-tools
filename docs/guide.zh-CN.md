@@ -39,14 +39,30 @@ Quick Tools 维护两套相互独立的提示词：
 
 内置提示词与其他条目一样可以编辑、禁用，并可在管理器中一键重置恢复。
 
-## 3. 使用输入框浮窗
+## 3. 使用输入框浮窗（`Prompts | Skills`）
 
-活动 Agent 的输入框会显示 `Sparkles` 圆形按钮，点开后包含：
+活动 Agent 的输入框会显示 `Sparkles` 圆形按钮。点开后默认进入 **Prompts** 分页，并在后台静默预取当前 Agent 的 **Skills**：
 
-- **工作区信息**：工作区类型（`Local` / `WT`）、分支名与目录路径。
-- **快捷操作**：复制工作区目录路径、触发工作区标签同步。
-- **提示词网格**：当前工作区生效的提示词按两列网格展示，选中后填入输入框（若提示词配置了 `targetModelId`，会同时切换模型）。
-- **AI 临时建议**：启用 **AI Suggestions** 后，从最新一条空闲的助手消息中识别出的 `(y/n)` 确认问题或选项列表会以一键按钮形式出现。
+- **Prompts 分页**：
+  - **提示词网格**：当前工作区生效的提示词按两列网格展示，选中后发送或填充（若提示词配置了 `targetModelId`，会同时切换模型）。
+  - **AI 临时建议**：启用 **AI Suggestions** 后，从最新一条空闲的助手消息中识别出的 `(y/n)` 确认问题或选项列表会以一键按钮形式出现。
+- **Skills 分页**：
+  - **搜索与来源分组**：按关键词过滤磁盘发现的 `SKILL.md`（依次按 `Project`、`Repo`、`Personal`、`Admin`/`Builtin`、`Plugin` 分组）以及会话上报的 `Built-in skills` 与 `Built-in commands`。
+  - **行内快捷操作**：点击整行进入详情；点击右侧 `Insert` 图标向输入框插入 `/<name> `；点击 `Pin` 图标一键固定/取消固定为全局快捷提示词。
+  - **详情与调用**：在详情页输入可选参数后点击 **Invoke** 直接发送 `/<name> [args]`，或点击 **Insert** / **Pin to Prompts**。仅限模型调用的技能（`user-invocable: false`）会展示只读提示并隐藏调用按钮。
+  - **展开全屏面板**：点击右上角展开图标（`Maximize2`）或通过 `⌘K` 命令中心打开独立 **Skills** 面板，查看完整 `SKILL.md` 正文与复制文件路径。
+
+### 支持的磁盘 Skills 发现路径
+
+- **Claude**：`.claude/skills`（工作目录向上至仓库根）、`~/.claude/skills` 及 `~/.claude/plugins/installed_plugins.json`（`plugin:skill`）。
+- **Codex**：`.agents/skills` 与 `.codex/skills`（工作目录向上至仓库根）、`~/.agents/skills`、`$CODEX_HOME/skills` 及 `/etc/codex/skills`。
+- **Hermes**：`$HERMES_HOME/skills`（支持平铺及一层分类目录，自动跳过 `.archive`、`.hub`、`_org` 等排除目录）。
+- **Antigravity**：`.agents/skills` 与 `.gemini/skills`（工作目录向上至仓库根）、`~/.agents/skills`、`~/.gemini/config/skills`、`~/.gemini/skills` 及 `~/.gemini/antigravity-cli/builtin/skills`。
+- **OpenCode**：`.opencode/skills` 与 `.agents/skills`（工作目录向上至仓库根）、`$XDG_CONFIG_HOME/opencode/skills`、`~/.opencode/skills` 及 `~/.agents/skills`。
+- **Pi / Oh My Pi**：`.pi/skills`、`.omp/skills` 与 `.agents/skills`（工作目录向上至仓库根）、`~/.pi/agent/skills`、`~/.omp/agent/skills` 及 `~/.agents/skills`。
+- **其他 Provider**：通过运行中会话的 `agent.commands()` 自动展示内置 Skills 与 Commands。
+
+可在插件设置的 **Skills** 区域随时开关 **Enable Skills** 与 **Show Built-in Commands**。
 
 ## 4. 草稿与新建工作区选择器
 
@@ -74,7 +90,7 @@ Quick Tools 维护两套相互独立的提示词：
 ## 7. 工作区标签（`Local` / `WT`）
 
 - **自动打标**：启用 **Auto-label Workspaces**（默认开启）时，每个新建的非后台工作区都会通过 `workspace.create.after` 钩子自动打标。
-- **手动同步**：在设置的 **Workspace Labels** 区域使用 **Sync Now** 为存量工作区补打标签，也可在浮窗中复制/同步。
+- **手动同步**：在设置的 **Workspace Labels** 区域使用 **Sync Now** 为存量工作区补打标签。
 - **颜色**：`Local` 默认 `sky`，`WT` 默认 `violet`，均可在设置中修改。修改颜色并同步会更新宿主标签目录，并为已有标签重新着色。
 - 后台运行或正在归档的工作区会被跳过。
 

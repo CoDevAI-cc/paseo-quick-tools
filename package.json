@@ -2,12 +2,14 @@
   "name": "@paseo-plugin/quick-tools",
   "version": "0.1.1",
   "private": true,
-  "description": "Quick prompts, slash shortcuts, workspace inspection popover, and automated workspace labeling for Paseo",
+  "description": "Quick prompts, slash shortcuts, multi-provider skills browser, and automated workspace labeling for Paseo",
   "keywords": [
     "paseo",
     "paseo-plugin",
     "quick-prompts",
     "quick-tools",
+    "skills",
+    "skills-browser",
     "workspace-labels"
   ],
   "homepage": "https://github.com/CoDevAI-cc/paseo-quick-tools#readme",

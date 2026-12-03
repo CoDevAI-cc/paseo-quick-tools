@@ -2,13 +2,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import { useComposers, useWorkspace } from "@getpaseo/plugin/client";
+import { useComposers, useSettings } from "@getpaseo/plugin/client";
 import { QuickToolsPopover } from "../client/popover.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
 import { executeQuickPrompt } from "../client/prompt-executor.js";
+import { clearSkillsCache } from "../client/use-skills.js";
 import {
   WORKSPACE_LABEL_COLOR_PALETTE,
   WORKSPACE_LABEL_LIGHT_COLOR_PALETTE,
+  resolveWorkspaceLabelColorTheme,
 } from "../client/color-palette.js";
 
 const mockSyncLabels = vi.fn().mockResolvedValue({ tagged: 2, skipped: 4 });
@@ -16,6 +18,10 @@ const mockCopyText = vi.fn().mockResolvedValue(undefined);
 const mockToastShow = vi.fn();
 const mockToastError = vi.fn();
 const mockSaveSettings = vi.fn().mockResolvedValue(true);
+const mockAgentSend = vi.fn().mockResolvedValue(undefined);
+const mockSkillsListRpc = vi.fn();
+const mockSkillsReadRpc = vi.fn();
+const mockGlobalSetRpc = vi.fn();
 
 const STABLE_AGENT = { status: "idle", cwd: "/repos/demo", labels: [] };
 const STABLE_WORKSPACE = {
@@ -26,6 +32,7 @@ const STABLE_WORKSPACE = {
 };
 const mockTimelineRefetch = vi.fn().mockResolvedValue({ entries: [] });
 const mockAgentRef = vi.fn(() => ({
+  send: mockAgentSend,
   timeline: {
     refetch: mockTimelineRefetch,
   },
@@ -43,12 +50,58 @@ const STABLE_SETTINGS = {
   save: mockSaveSettings,
   values: {
     aiSuggestions: true,
+    enableSkills: true,
+    showBuiltInCommands: true,
     autoLabelWorkspaces: true,
     localLabelColor: "emerald",
     worktreeLabelColor: "amber",
   },
 };
 const EMPTY_COMPOSERS: readonly unknown[] = [];
+
+const SAMPLE_SKILLS_LIST = {
+  provider: "claude",
+  scanned: true,
+  cwd: "/repos/demo",
+  skills: [
+    {
+      id: "skill-proj-deploy",
+      name: "deploy-check",
+      description: "Verify release checklist before deploy",
+      source: { kind: "project", label: "Project", dir: "/repos/demo/.agents/skills" },
+      path: "/repos/demo/.agents/skills/deploy-check/SKILL.md",
+      userInvocable: true,
+      status: "discovered",
+    },
+    {
+      id: "skill-personal-audit",
+      name: "security-audit",
+      description: "Scan diff for common security flaws",
+      source: { kind: "personal", label: "Personal", dir: "~/.agents/skills" },
+      path: "~/.agents/skills/security-audit/SKILL.md",
+      userInvocable: true,
+      status: "discovered",
+    },
+  ],
+  reported: {
+    available: true,
+    error: null,
+    skills: [
+      {
+        name: "simplify",
+        description: "Simplify recently modified code",
+        argumentHint: "[scope]",
+      },
+    ],
+    commands: [
+      {
+        name: "compact",
+        description: "Compact context history",
+        argumentHint: "",
+      },
+    ],
+  },
+};
 
 // Mock @getpaseo/plugin/client hooks
 vi.mock("@getpaseo/plugin/client", () => ({
@@ -60,6 +113,15 @@ vi.mock("@getpaseo/plugin/client", () => ({
   useRpc: vi.fn((contract) => {
     if (contract.name.includes("workspace_labels.sync")) {
       return mockSyncLabels;
+    }
+    if (contract.name === "quick_tools.skills.list.request") {
+      return mockSkillsListRpc;
+    }
+    if (contract.name === "quick_tools.skills.read.request") {
+      return mockSkillsReadRpc;
+    }
+    if (contract.name.includes("global.set")) {
+      return mockGlobalSetRpc;
     }
     return vi.fn().mockImplementation(async () => {
       if (contract.name.includes("global.get")) {
@@ -105,7 +167,14 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
   ScrollView: ({ children, style, contentContainerStyle }: any) => (
     <div style={{ ...style, ...contentContainerStyle }}>{children}</div>
   ),
-  TextInput: () => null,
+  TextInput: ({ testID, value, onChangeText, placeholder }: any) => (
+    <input
+      data-testid={testID}
+      value={value ?? ""}
+      placeholder={placeholder}
+      onChange={(e: any) => onChangeText?.(e.target.value)}
+    />
+  ),
   SettingsSection: ({ title, children }: any) => (
     <div data-testid={`settings-section-${title}`}>
       <span>{title}</span>
@@ -113,10 +182,11 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
     </div>
   ),
   SettingsCard: ({ children }: any) => <div>{children}</div>,
-  SettingsSwitch: ({ label, value, onValueChange }: any) => (
+  SettingsSwitch: ({ label, value, disabled, onValueChange }: any) => (
     <button
       type="button"
       data-testid={`settings-switch-${label}`}
+      disabled={Boolean(disabled)}
       onClick={() => onValueChange(!value)}
     >
       {label}: {String(value)}
@@ -146,58 +216,60 @@ vi.mock("../client/prompt-executor.js", () => ({
   executeQuickPrompt: vi.fn().mockResolvedValue(true),
 }));
 
-function getElementComputedStyle(element: unknown): {
-  borderTopColor?: string;
-  borderColor?: string;
-  backgroundColor?: string;
-  color?: string;
-} {
-  return (
-    globalThis as unknown as {
-      getComputedStyle(target: unknown): {
-        borderTopColor?: string;
-        borderColor?: string;
-        backgroundColor?: string;
-        color?: string;
-      };
-    }
-  ).getComputedStyle(element);
-}
+const DARK_THEME = {
+  colors: {
+    surface0: "#111",
+    surface1: "#222",
+    surface2: "#333",
+    border: "#444",
+    foreground: "#fff",
+    foregroundMuted: "#888",
+    accent: "#3b82f6",
+    accentForeground: "#fff",
+    statusSuccess: "#3fb950",
+    statusWarning: "#d29922",
+    statusDanger: "#e5484d",
+  },
+} as any;
 
 describe("QuickToolsPopover", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearSkillsCache();
+    vi.mocked(useSettings).mockReturnValue(STABLE_SETTINGS as any);
+    vi.mocked(useComposers).mockReturnValue(EMPTY_COMPOSERS as any);
+    mockSkillsListRpc.mockResolvedValue(SAMPLE_SKILLS_LIST);
+    mockSkillsReadRpc.mockResolvedValue({
+      name: "deploy-check",
+      description: "Verify release checklist before deploy",
+      path: "/repos/demo/.agents/skills/deploy-check/SKILL.md",
+      body: "Run typecheck, tests, and bundle verification.",
+    });
+    mockGlobalSetRpc.mockImplementation(async ({ items }: any) => ({
+      items,
+      success: true,
+    }));
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("renders quick info, quick actions, and quick prompt chips cleanly", async () => {
+  it("renders segmented Prompts/Skills tabs without removed info card or quick actions and prefetches skills", async () => {
     const close = vi.fn();
     const onOpenSettings = vi.fn();
+    const onOpenSkillsPanel = vi.fn();
 
-    const { getByTestId, getByText, queryByPlaceholderText } = render(
+    const { getByTestId, queryByTestId, getByText } = render(
       <QuickToolsPopover
         workspaceId="ws-1"
         agentId="agent-1"
-        theme={
-          {
-            colors: {
-              surface0: "#111",
-              surface1: "#222",
-              surface2: "#333",
-              border: "#444",
-              foreground: "#fff",
-              foregroundMuted: "#888",
-              accent: "#3b82f6",
-            },
-          } as any
-        }
+        theme={DARK_THEME}
         host={{ id: "host-1", label: "Local" }}
         layout={{ compact: false, platform: "web" }}
         close={close}
         onOpenSettings={onOpenSettings}
+        onOpenSkillsPanel={onOpenSkillsPanel}
         context="agent"
       />,
     );
@@ -205,80 +277,131 @@ describe("QuickToolsPopover", () => {
     await waitFor(() => {
       expect(getByTestId("quick-prompt-chip-p1")).toBeDefined();
       expect(getByTestId("quick-prompt-chip-p2")).toBeDefined();
-      expect(getByTestId("icon-Rocket")).toBeDefined();
-      expect(getByTestId("icon-Eye")).toBeDefined();
+      expect(getByTestId("quick-tools-tab-prompts")).toBeDefined();
+      expect(getByTestId("quick-tools-tab-skills")).toBeDefined();
+      expect(getByText("Skills · 4")).toBeDefined();
     });
 
-    // Quick Info card shows kind badge, branch, and path with configured dark-theme amber color (#b29d64 -> rgb(178, 157, 100))
-    expect(getByTestId("quick-tools-info-card")).toBeDefined();
-    const kindBadge = getByTestId("quick-tools-kind-badge");
-    expect(kindBadge).toBeDefined();
-    const wtText = getByText("WT");
-    expect(wtText).toBeDefined();
-    const computedBadgeStyle = getElementComputedStyle(kindBadge);
-    const computedTextStyle = getElementComputedStyle(wtText);
-    expect(computedBadgeStyle.borderTopColor || computedBadgeStyle.borderColor).toMatch(
-      /178,\s*157,\s*100/,
-    );
-    expect(computedBadgeStyle.backgroundColor).toMatch(/143,\s*120,\s*56/);
-    expect(computedTextStyle.color).toMatch(/178,\s*157,\s*100/);
-    expect(getByText("feat/quick-tools")).toBeDefined();
-    expect(getByText("/repos/demo/.worktrees/feat-quick-tools")).toBeDefined();
+    // Prefetched immediately on mount
+    expect(mockSkillsListRpc).toHaveBeenCalledWith({ agentId: "agent-1" });
 
-    // Quick Actions work
-    fireEvent.click(getByTestId("quick-tools-action-copy-path"));
-    await waitFor(() => {
-      expect(mockCopyText).toHaveBeenCalledWith("/repos/demo/.worktrees/feat-quick-tools");
-      expect(mockToastShow).toHaveBeenCalledWith("Copied path");
-    });
-
-    fireEvent.click(getByTestId("quick-tools-action-copy-branch"));
-    await waitFor(() => {
-      expect(mockCopyText).toHaveBeenCalledWith("feat/quick-tools");
-      expect(mockToastShow).toHaveBeenCalledWith("Copied branch");
-    });
-
-    fireEvent.click(getByTestId("quick-tools-action-sync-labels"));
-    await waitFor(() => {
-      expect(mockSyncLabels).toHaveBeenCalledWith({ force: true });
-      expect(mockToastShow).toHaveBeenCalledWith("Labels synced: 2 updated, 4 unchanged");
-    });
-
-    expect(queryByPlaceholderText("搜索快捷指令...")).toBeNull();
+    // Removed infoCard and action chips must stay absent
+    expect(queryByTestId("quick-tools-info-card")).toBeNull();
+    expect(queryByTestId("quick-tools-action-copy-path")).toBeNull();
+    expect(queryByTestId("quick-tools-action-copy-branch")).toBeNull();
+    expect(queryByTestId("quick-tools-action-sync-labels")).toBeNull();
+    expect(queryByTestId("quick-tools-open-skills-tab")).toBeNull();
 
     // Settings trigger opens Quick Tools settings and closes popover
     const settingsBtn = getByTestId("quick-tools-settings-trigger");
-    expect(settingsBtn).toBeDefined();
     fireEvent.click(settingsBtn);
     expect(onOpenSettings).toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
   });
 
-  it("renders Local badge with high-contrast light-theme emerald palette when workspace is local_checkout on a light surface", async () => {
-    vi.mocked(useWorkspace).mockReturnValueOnce({
-      projectId: "test-proj",
-      kind: "local_checkout",
-      branch: "main",
-      directory: "/repos/demo",
+  it("switches to Skills tab, supports search, detail view, insert, invoke, pin, and open tab", async () => {
+    const mockComposer = {
+      prompt: "",
+      setPrompt: vi.fn(),
+      insertText: vi.fn(),
+      focus: vi.fn().mockResolvedValue(undefined),
+      setModel: vi.fn(async () => {}),
+    };
+    vi.mocked(useComposers).mockReturnValue([mockComposer] as any);
+    const close = vi.fn();
+    const onOpenSkillsPanel = vi.fn();
+
+    const { getByTestId, getByText, queryByTestId } = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-1"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={close}
+        onOpenSettings={vi.fn()}
+        onOpenSkillsPanel={onOpenSkillsPanel}
+        context="agent"
+      />,
+    );
+
+    await waitFor(() => expect(getByText("Skills · 4")).toBeDefined());
+
+    fireEvent.click(getByTestId("quick-tools-tab-skills"));
+
+    await waitFor(() => {
+      expect(getByTestId("skills-search-input")).toBeDefined();
+      expect(getByTestId("skill-row-deploy-check")).toBeDefined();
+      expect(getByTestId("skill-row-security-audit")).toBeDefined();
+      expect(getByTestId("skill-row-simplify")).toBeDefined();
+      expect(getByTestId("skill-row-compact")).toBeDefined();
+      expect(getByTestId("quick-tools-open-skills-tab")).toBeDefined();
+    });
+
+    // Search filters rows
+    fireEvent.change(getByTestId("skills-search-input"), { target: { value: "deploy" } });
+    expect(getByTestId("skill-row-deploy-check")).toBeDefined();
+    expect(queryByTestId("skill-row-security-audit")).toBeNull();
+
+    // Quick insert from row
+    fireEvent.click(getByTestId("skill-insert-deploy-check"));
+    expect(mockComposer.setPrompt).toHaveBeenCalledWith("/deploy-check ");
+    expect(close).toHaveBeenCalledTimes(1);
+
+    // Clear search and pin a skill from row
+    fireEvent.change(getByTestId("skills-search-input"), { target: { value: "" } });
+    fireEvent.click(getByTestId("skill-pin-deploy-check"));
+    await waitFor(() => {
+      expect(mockGlobalSetRpc).toHaveBeenCalledWith({
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            label: "deploy-check",
+            content: "/deploy-check",
+            icon: "Sparkles",
+            color: "violet",
+            triggerType: "fixed",
+            enabled: true,
+          }),
+        ]),
+      });
+    });
+
+    // Open detail view and invoke with args
+    fireEvent.click(getByTestId("skill-row-deploy-check"));
+    await waitFor(() => {
+      expect(mockSkillsReadRpc).toHaveBeenCalledWith({
+        agentId: "agent-1",
+        skillId: "skill-proj-deploy",
+      });
+      expect(getByText("Run typecheck, tests, and bundle verification.")).toBeDefined();
+    });
+
+    fireEvent.change(getByTestId("skills-args-input"), { target: { value: "--prod" } });
+    fireEvent.click(getByTestId("skills-invoke-button"));
+    await waitFor(() => {
+      expect(mockAgentSend).toHaveBeenCalledWith("/deploy-check --prod");
+      expect(close).toHaveBeenCalledTimes(2);
+    });
+
+    // Open full Skills panel button
+    fireEvent.click(getByTestId("quick-tools-open-skills-tab"));
+    expect(onOpenSkillsPanel).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides segmented tabs and skips skills prefetch when enableSkills is false", async () => {
+    vi.mocked(useSettings).mockReturnValue({
+      ...STABLE_SETTINGS,
+      values: {
+        ...STABLE_SETTINGS.values,
+        enableSkills: false,
+      },
     } as any);
 
-    const { getByTestId, getByText } = render(
+    const { getByText, queryByTestId } = render(
       <QuickToolsPopover
-        workspaceId="ws-local"
+        workspaceId="ws-1"
         agentId="agent-1"
-        theme={
-          {
-            colors: {
-              surface0: "#ffffff",
-              surface1: "#f5f5f5",
-              surface2: "#eaeaea",
-              border: "#d4d4d4",
-              foreground: "#171717",
-              foregroundMuted: "#737373",
-              accent: "#2563eb",
-            },
-          } as any
-        }
+        theme={DARK_THEME}
         host={{ id: "host-1", label: "Local" }}
         layout={{ compact: false, platform: "web" }}
         close={vi.fn()}
@@ -286,17 +409,17 @@ describe("QuickToolsPopover", () => {
       />,
     );
 
-    const localBadge = getByTestId("quick-tools-kind-badge");
-    const localText = getByText("Local");
-    expect(localText).toBeDefined();
-    // Light-theme emerald (#3e6e5d -> rgb(62, 110, 93)) instead of dark-theme (#6cae96 -> rgb(108, 174, 150))
-    const computedLocalBadgeStyle = getElementComputedStyle(localBadge);
-    const computedLocalTextStyle = getElementComputedStyle(localText);
-    expect(computedLocalBadgeStyle.borderTopColor || computedLocalBadgeStyle.borderColor).toMatch(
-      /62,\s*110,\s*93/,
-    );
-    expect(computedLocalBadgeStyle.backgroundColor).toMatch(/56,\s*128,\s*104/);
-    expect(computedLocalTextStyle.color).toMatch(/62,\s*110,\s*93/);
+    expect(getByText("Quick Tools")).toBeDefined();
+    expect(queryByTestId("quick-tools-tab-prompts")).toBeNull();
+    expect(queryByTestId("quick-tools-tab-skills")).toBeNull();
+    expect(mockSkillsListRpc).not.toHaveBeenCalled();
+  });
+
+  it("preserves high-contrast light and dark workspace label palettes", () => {
+    const lightEmerald = resolveWorkspaceLabelColorTheme("emerald", "#ffffff");
+    const darkAmber = resolveWorkspaceLabelColorTheme("amber", "#111111");
+    expect(lightEmerald.text).toBe("#3e6e5d");
+    expect(darkAmber.text).toBe("#b29d64");
     expect(WORKSPACE_LABEL_LIGHT_COLOR_PALETTE.emerald.text).toBe("#3e6e5d");
     expect(WORKSPACE_LABEL_COLOR_PALETTE.emerald.text).toBe("#6cae96");
   });
@@ -310,19 +433,7 @@ describe("QuickToolsPopover", () => {
       <QuickToolsPopover
         workspaceId="ws-1"
         agentId="agent-1"
-        theme={
-          {
-            colors: {
-              surface0: "#111",
-              surface1: "#222",
-              surface2: "#333",
-              border: "#444",
-              foreground: "#fff",
-              foregroundMuted: "#888",
-              accent: "#3b82f6",
-            },
-          } as any
-        }
+        theme={DARK_THEME}
         host={{ id: "host-1", label: "Local" }}
         layout={{ compact: false, platform: "web" }}
         close={close}
@@ -343,13 +454,13 @@ describe("QuickToolsPopover", () => {
         }),
       );
     });
-    vi.mocked(useComposers).mockReturnValue(EMPTY_COMPOSERS as any);
   });
 });
 
 describe("QuickPromptsSettingsScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useSettings).mockReturnValue(STABLE_SETTINGS as any);
     mockSaveSettings.mockResolvedValue(true);
     mockSyncLabels.mockResolvedValue({ tagged: 2, skipped: 4 });
   });
@@ -403,5 +514,61 @@ describe("QuickPromptsSettingsScreen", () => {
         worktreeLabelColor: "orange",
       });
     });
+  });
+
+  it("renders Enable Skills and Show Built-in Commands switches and disables commands switch when skills are off", async () => {
+    const { getByTestId, rerender } = render(
+      <QuickPromptsSettingsScreen
+        theme={{ colors: { foreground: "#fff" } } as any}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+      />,
+    );
+
+    expect(getByTestId("settings-section-Skills")).toBeDefined();
+    const enableSkillsBtn = getByTestId("settings-switch-Enable Skills") as unknown as {
+      disabled: boolean;
+    };
+    const showCommandsBtn = getByTestId("settings-switch-Show Built-in Commands") as unknown as {
+      disabled: boolean;
+    };
+    expect(enableSkillsBtn.disabled).toBe(false);
+    expect(showCommandsBtn.disabled).toBe(false);
+
+    fireEvent.click(showCommandsBtn as any);
+    expect(mockSaveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ showBuiltInCommands: false }),
+      "rev-1",
+    );
+
+    fireEvent.click(enableSkillsBtn as any);
+    expect(mockSaveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ enableSkills: false }),
+      "rev-1",
+    );
+
+    vi.mocked(useSettings).mockReturnValue({
+      ...STABLE_SETTINGS,
+      values: {
+        ...STABLE_SETTINGS.values,
+        enableSkills: false,
+      },
+    } as any);
+
+    rerender(
+      <QuickPromptsSettingsScreen
+        theme={{ colors: { foreground: "#fff" } } as any}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+      />,
+    );
+
+    expect(
+      (
+        getByTestId("settings-switch-Show Built-in Commands") as unknown as {
+          disabled: boolean;
+        }
+      ).disabled,
+    ).toBe(true);
   });
 });

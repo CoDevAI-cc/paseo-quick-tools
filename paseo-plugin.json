@@ -1,11 +1,11 @@
 {
   "id": "quick-tools",
   "name": "Quick Tools",
-  "description": "Quick prompts, slash shortcuts, workspace inspection popover, and automated workspace labeling",
+  "description": "Quick prompts, slash shortcuts, multi-provider skills browser, and automated workspace labeling",
   "translations": {
     "zh-CN": {
       "name": "Quick Tools",
-      "description": "快捷提示词、斜杠快捷指令、工作区信息与操作浮窗以及自动工作区标签"
+      "description": "快捷提示词、斜杠快捷指令、多 Provider Skills 浏览与调用，以及自动工作区标签"
     }
   },
   "requirements": {

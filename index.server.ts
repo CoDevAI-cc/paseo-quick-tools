@@ -8,9 +8,12 @@ import {
   quickPromptsProjectSetRpc,
   quickPromptsSettings,
   quickPromptsWorkspaceLabelsSyncRpc,
+  quickToolsSkillsListRpc,
+  quickToolsSkillsReadRpc,
   type WorkspaceLabelColor,
 } from "./shared/contracts.js";
 import { QuickPromptsStore } from "./server/quick-prompts-store.js";
+import { createListSkillsHandler, createReadSkillHandler } from "./server/skills-service.js";
 import { syncAllWorkspaces, tagWorkspace } from "./server/workspace-tagger.js";
 
 interface ResolvedWorkspaceLabelSettings {
@@ -130,6 +133,9 @@ export default function contribute(server: PluginServerContext) {
       worktreeLabelColor: input.worktreeLabelColor,
     });
   });
+
+  server.handle(quickToolsSkillsListRpc, createListSkillsHandler());
+  server.handle(quickToolsSkillsReadRpc, createReadSkillHandler());
 
   const removeWorkspaceCreateHook = server.addHook(
     "workspace.create.after",

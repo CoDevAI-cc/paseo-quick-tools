@@ -32,6 +32,8 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
   const isReady = settings.status === "ready";
   const controlsDisabled = !isReady || settings.saving;
   const aiSuggestions = isReady ? settings.values.aiSuggestions : true;
+  const enableSkills = isReady ? (settings.values.enableSkills ?? true) : true;
+  const showBuiltInCommands = isReady ? (settings.values.showBuiltInCommands ?? true) : true;
   const autoLabelWorkspaces = isReady ? settings.values.autoLabelWorkspaces : true;
   const localLabelColor: WorkspaceLabelColor = isReady
     ? (settings.values.localLabelColor ?? DEFAULT_LOCAL_LABEL_COLOR)
@@ -44,6 +46,24 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
     (enabled: boolean) => {
       if (settings.status === "ready") {
         void settings.save({ ...settings.values, aiSuggestions: enabled }, settings.revision);
+      }
+    },
+    [settings],
+  );
+
+  const toggleEnableSkills = useCallback(
+    (enabled: boolean) => {
+      if (settings.status === "ready") {
+        void settings.save({ ...settings.values, enableSkills: enabled }, settings.revision);
+      }
+    },
+    [settings],
+  );
+
+  const toggleShowBuiltInCommands = useCallback(
+    (enabled: boolean) => {
+      if (settings.status === "ready") {
+        void settings.save({ ...settings.values, showBuiltInCommands: enabled }, settings.revision);
       }
     },
     [settings],
@@ -165,6 +185,24 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
             hint="Configure global quick prompts, shortcuts, and rule conditions"
             actionLabel="Open Manager"
             onPress={() => setIsModalOpen(true)}
+          />
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection title="Skills">
+        <SettingsCard>
+          <SettingsSwitch
+            label="Enable Skills"
+            hint="Show the Skills tab and prefetch agent skills in Quick Tools"
+            value={enableSkills}
+            disabled={controlsDisabled}
+            onValueChange={toggleEnableSkills}
+          />
+          <SettingsSwitch
+            label="Show Built-in Commands"
+            hint="Include session-reported slash commands alongside skills"
+            value={showBuiltInCommands}
+            disabled={controlsDisabled || !enableSkills}
+            onValueChange={toggleShowBuiltInCommands}
           />
         </SettingsCard>
       </SettingsSection>
