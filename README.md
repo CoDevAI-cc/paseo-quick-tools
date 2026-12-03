@@ -7,7 +7,7 @@
 <h1 align="center">Quick Tools</h1>
 
 <p align="center">
-  <strong>One-click quick prompts, slash shortcuts, workspace quick inspection, and automated <code>Local</code> / <code>WT</code> labeling for <a href="https://paseo.sh">Paseo</a>.</strong>
+  <strong>One-click quick prompts, slash shortcuts, multi-provider agent skills browser, and automated <code>Local</code> / <code>WT</code> labeling for <a href="https://paseo.sh">Paseo</a>.</strong>
 </p>
 
 <p align="center">
@@ -21,19 +21,20 @@
 
 ## Interface Preview
 
-![Quick Tools composer popover with workspace info, label sync actions, and quick prompt grid](assets/screenshots/composer-popover.png)
+![Quick Tools unified composer popover with Prompts and Skills tabs](assets/screenshots/composer-popover.png)
 
 ![Quick Prompts manager modal with triggers, shortcuts, icons, and color badges](assets/screenshots/quick-prompts-manager.png)
 
-![Quick Tools plugin settings with AI suggestions and workspace label policies](assets/screenshots/plugin-settings.png)
+![Quick Tools plugin settings with AI suggestions, Skills toggles, and workspace label policies](assets/screenshots/plugin-settings.png)
 
 ## Core Capabilities
 
-1. **Quick Tools Composer Popover**: Adds a `Sparkles` pill inside active agent composers showing workspace type (`Local` / `WT`), branch, directory path, quick copy/sync actions, and a two-column grid of active quick prompts.
-2. **Draft & New Workspace Selector**: Registers a `Combobox` composer item in draft and new-workspace composers to search prompts and populate the input with optional model switching.
-3. **Ephemeral Option Extraction & Rule Matching**: Extracts confirmed `[y/n]` or anchored choice lists from the latest idle assistant message while ignoring code blocks and status reports, alongside keyword, regex, status, and agent-profile rules.
-4. **Global & Project Prompt Manager**: Persists global and per-project prompt configurations under `<PASEO_HOME>/plugin-data/quick-tools/` with enable/disable toggles, ordering, icons, color badges, slash shortcuts, and reset confirmation.
-5. **Automated Workspace Labeling**: Tags newly created and existing workspaces as `Local` or `WT` via `workspace.create.after` and manual/settings-triggered sync RPCs.
+1. **Unified `Prompts | Skills` Composer Popover**: Adds a `Sparkles` pill inside active agent composers with segmented `Prompts` (default) and `Skills` tabs, silently prefetching agent skills when opened.
+2. **Multi-Provider Skills Browser & Panel**: Discovers `SKILL.md` files across `Claude`, `Codex`, `Hermes`, `Antigravity`, `OpenCode`, and `Pi`/`OMP` plus live `agent.commands()` fallback; supports search, source grouping, `Insert` (`/{name} `), argument `Invoke`, `Pin to Prompts`, and a full-screen `Skills` panel (`⌘K` or `Open tab`).
+3. **Draft & New Workspace Selector**: Registers a `Combobox` composer item in draft and new-workspace composers to search prompts and populate the input with optional model switching.
+4. **Ephemeral Option Extraction & Rule Matching**: Extracts confirmed `[y/n]` or anchored choice lists from the latest idle assistant message while ignoring code blocks and status reports, alongside keyword, regex, status, and agent-profile rules.
+5. **Global & Project Prompt Manager**: Persists global and per-project prompt configurations under `<PASEO_HOME>/plugin-data/quick-tools/` with enable/disable toggles, ordering, icons, color badges, slash shortcuts, and reset confirmation.
+6. **Automated Workspace Labeling**: Tags newly created and existing workspaces as `Local` or `WT` via `workspace.create.after` and manual/settings-triggered sync RPCs.
 
 ## Standard Paseo vs Custom-Features Paseo
 
@@ -94,12 +95,15 @@ paseo plugin ls
 
 ## Entry Points
 
-- **Plugin Settings**: `Settings → Plugins → Quick Tools` — toggle AI ephemeral suggestions, open the Quick Prompts Manager modal, toggle auto-labeling, configure `Local` / `WT` badge colors, and trigger workspace label sync.
-- **Command Center**: `Configure Quick Tools` (`quick-tools-settings`) opens plugin settings directly.
+- **Composer Pill (`Quick Tools`)**: Opens the `Prompts | Skills` popover over active agent composers (`Open tab` jumps to the full Skills panel).
+- **Skills Agent Panel & Command Center**: `Skills` (`quick-tools-skills` / `quick-tools-open-skills` in `⌘K`) displays full `SKILL.md` instructions, file paths, and invocation controls.
+- **Plugin Settings**: `Settings → Plugins → Quick Tools` — configure AI ephemeral suggestions, open the Quick Prompts Manager modal, toggle `Enable Skills` / `Show Built-in Commands`, toggle auto-labeling, configure `Local` / `WT` badge colors, and trigger workspace label sync.
+- **Command Center (Settings)**: `Configure Quick Tools` (`quick-tools-settings`) opens plugin settings directly.
 - **Slash Commands**: Enabled prompts with a `shortcut` register `/<shortcut>` in active agent composers.
 
 For step-by-step usage details, see the [User Guide](./docs/guide.md).
 
-## License
+## Credits & License
 
-[Apache-2.0](./LICENSE)
+- Skills discovery and browser design inspired by [@gpambrozio/paseo-skills](https://github.com/gpambrozio/paseo-plugins/tree/main/skills) (MIT License, Gustavo Ambrozio).
+- [Apache-2.0](./LICENSE)

@@ -223,6 +223,70 @@ export const quickPromptsWorkspaceLabelsSyncRpc = defineRpc({
   }),
 });
 
+export const SkillSourceKindSchema = z.enum(["project", "repo", "personal", "admin", "plugin"]);
+export type SkillSourceKind = z.infer<typeof SkillSourceKindSchema>;
+
+export const SkillSourceSchema = z.object({
+  kind: SkillSourceKindSchema,
+  label: z.string(),
+  dir: z.string(),
+});
+export type SkillSource = z.infer<typeof SkillSourceSchema>;
+
+export const SkillEntrySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  source: SkillSourceSchema,
+  path: z.string(),
+  userInvocable: z.boolean(),
+  status: z.enum(["discovered"]),
+});
+export type SkillEntry = z.infer<typeof SkillEntrySchema>;
+
+export const ReportedSkillSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  argumentHint: z.string(),
+});
+export type ReportedSkill = z.infer<typeof ReportedSkillSchema>;
+
+export const ReportedSkillsSchema = z.object({
+  available: z.boolean(),
+  error: z.string().nullable(),
+  skills: z.array(ReportedSkillSchema),
+  commands: z.array(ReportedSkillSchema),
+});
+export type ReportedSkills = z.infer<typeof ReportedSkillsSchema>;
+
+export const quickToolsSkillsListRpc = defineRpc({
+  name: "quick_tools.skills.list.request",
+  input: z.object({
+    agentId: z.string(),
+  }),
+  output: z.object({
+    provider: z.string(),
+    scanned: z.boolean(),
+    cwd: z.string().nullable(),
+    skills: z.array(SkillEntrySchema),
+    reported: ReportedSkillsSchema,
+  }),
+});
+
+export const quickToolsSkillsReadRpc = defineRpc({
+  name: "quick_tools.skills.read.request",
+  input: z.object({
+    agentId: z.string(),
+    skillId: z.string(),
+  }),
+  output: z.object({
+    name: z.string(),
+    description: z.string(),
+    path: z.string(),
+    body: z.string(),
+  }),
+});
+
 export type QuickPromptsGlobalGetInput = z.infer<typeof quickPromptsGlobalGetRpc.input>;
 export type QuickPromptsGlobalGetOutput = z.infer<typeof quickPromptsGlobalGetRpc.output>;
 export type QuickPromptsGlobalSetInput = z.infer<typeof quickPromptsGlobalSetRpc.input>;
@@ -237,6 +301,10 @@ export type QuickPromptsWorkspaceLabelsSyncInput = z.infer<
 export type QuickPromptsWorkspaceLabelsSyncOutput = z.infer<
   typeof quickPromptsWorkspaceLabelsSyncRpc.output
 >;
+export type QuickToolsSkillsListInput = z.infer<typeof quickToolsSkillsListRpc.input>;
+export type QuickToolsSkillsListOutput = z.infer<typeof quickToolsSkillsListRpc.output>;
+export type QuickToolsSkillsReadInput = z.infer<typeof quickToolsSkillsReadRpc.input>;
+export type QuickToolsSkillsReadOutput = z.infer<typeof quickToolsSkillsReadRpc.output>;
 
 export const quickPromptsSettings = defineSettings({
   id: "quick-tools",
@@ -250,5 +318,7 @@ export const quickPromptsSettings = defineSettings({
     worktreeLabelColor: WorkspaceLabelColorSchema.catch(DEFAULT_WORKTREE_LABEL_COLOR).default(
       DEFAULT_WORKTREE_LABEL_COLOR,
     ),
+    enableSkills: z.boolean().catch(true).default(true),
+    showBuiltInCommands: z.boolean().catch(true).default(true),
   }),
 });

@@ -13,6 +13,7 @@ import { resolveEffectiveQuickPrompts } from "./quick-prompt-resolver.js";
 
 // Module-level in-memory cache to guarantee 0ms instant mount
 let cachedGlobalItems: QuickPromptItem[] | null = null;
+const globalItemSubscribers = new Set<(items: QuickPromptItem[]) => void>();
 const cachedProjectConfigs = new Map<
   string,
   { items: QuickPromptItem[]; disabledGlobalIds: string[]; order?: string[] }
@@ -20,6 +21,9 @@ const cachedProjectConfigs = new Map<
 
 export function setCachedGlobalItems(items: QuickPromptItem[]) {
   cachedGlobalItems = items;
+  for (const listener of globalItemSubscribers) {
+    listener(items);
+  }
 }
 
 export function setCachedProjectConfig(
@@ -44,8 +48,7 @@ export function useGlobalQuickPrompts() {
         setIsLoading(true);
       }
       const res = await getGlobalRpc({});
-      cachedGlobalItems = res.items;
-      setItems(res.items);
+      setCachedGlobalItems(res.items);
     } catch {
       if (!cachedGlobalItems) {
         setItems([...DEFAULT_QUICK_PROMPT_ITEMS]);
@@ -56,27 +59,42 @@ export function useGlobalQuickPrompts() {
   }, [getGlobalRpc]);
 
   useEffect(() => {
+    globalItemSubscribers.add(setItems);
+    return () => {
+      globalItemSubscribers.delete(setItems);
+    };
+  }, []);
+
+  useEffect(() => {
     void fetchGlobal();
   }, [fetchGlobal]);
 
   const setGlobalItems = useCallback(
     async (newItems: QuickPromptItem[]) => {
-      cachedGlobalItems = newItems;
-      setItems(newItems);
-      const res = await setGlobalRpc({ items: newItems });
-      cachedGlobalItems = res.items;
-      setItems(res.items);
+      const previous = cachedGlobalItems ?? [...DEFAULT_QUICK_PROMPT_ITEMS];
+      setCachedGlobalItems(newItems);
+      try {
+        const res = await setGlobalRpc({ items: newItems });
+        setCachedGlobalItems(res.items);
+      } catch (error) {
+        setCachedGlobalItems(previous);
+        throw error;
+      }
     },
     [setGlobalRpc],
   );
 
   const resetToDefaults = useCallback(async () => {
+    const previous = cachedGlobalItems ?? [...DEFAULT_QUICK_PROMPT_ITEMS];
     const defaults = [...DEFAULT_QUICK_PROMPT_ITEMS];
-    cachedGlobalItems = defaults;
-    setItems(defaults);
-    const res = await setGlobalRpc({ items: defaults });
-    cachedGlobalItems = res.items;
-    setItems(res.items);
+    setCachedGlobalItems(defaults);
+    try {
+      const res = await setGlobalRpc({ items: defaults });
+      setCachedGlobalItems(res.items);
+    } catch (error) {
+      setCachedGlobalItems(previous);
+      throw error;
+    }
   }, [setGlobalRpc]);
 
   return {

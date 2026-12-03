@@ -2,6 +2,7 @@ import type { PluginClientContext, PluginButtonRegistration } from "@getpaseo/pl
 import { QuickPromptsSettingsScreen } from "./client/settings-screen.js";
 import { QuickToolsPopover } from "./client/popover.js";
 import { QuickPromptsComposerItem } from "./client/composer-item.js";
+import { SkillsPanel } from "./client/skills-panel.js";
 import {
   quickPromptsGlobalGetRpc,
   quickPromptsWorkspaceLabelsSyncRpc,
@@ -11,6 +12,11 @@ import { setCachedGlobalItems } from "./client/use-quick-prompts.js";
 
 export default function contribute(client: PluginClientContext) {
   const cleanups: Array<() => void> = [];
+
+  const hasSkillsPanel =
+    (typeof client.addAgentPanel === "function" ||
+      typeof client.addWorkspacePanel === "function") &&
+    typeof client.openPanel === "function";
 
   // 1. Register Composer Pill using native Paseo API
   const pills = new Map<string, { workspaceId: string; registration: PluginButtonRegistration }>();
@@ -52,6 +58,11 @@ export default function contribute(client: PluginClientContext) {
               workspaceId={workspaceId}
               agentId={agentId}
               onOpenSettings={() => client.openSettings("quick-tools")}
+              onOpenSkillsPanel={
+                hasSkillsPanel
+                  ? () => client.openPanel("quick-tools-skills", { workspaceId, agentId })
+                  : undefined
+              }
             />
           ),
         },
@@ -101,6 +112,28 @@ export default function contribute(client: PluginClientContext) {
     );
   }
 
+  // 3. Register Skills agent panel
+  if (typeof client.addAgentPanel === "function") {
+    cleanups.push(
+      client.addAgentPanel({
+        id: "quick-tools-skills",
+        title: "Skills",
+        icon: "Sparkles",
+        Component: SkillsPanel,
+      }),
+    );
+  } else if (typeof client.addWorkspacePanel === "function") {
+    cleanups.push(
+      client.addWorkspacePanel({
+        id: "quick-tools-skills",
+        title: "Skills",
+        icon: "Sparkles",
+        context: "agent",
+        Component: SkillsPanel,
+      }),
+    );
+  }
+
   // 4. Register settings screen
   cleanups.push(
     client.addSettingsScreen({
@@ -111,7 +144,7 @@ export default function contribute(client: PluginClientContext) {
     }),
   );
 
-  // 5. Register Command Center item to easily open settings
+  // 5. Register Command Center items
   cleanups.push(
     client.addCommandCenterItem({
       id: "quick-tools-settings",
@@ -123,6 +156,21 @@ export default function contribute(client: PluginClientContext) {
       },
     }),
   );
+
+  if (hasSkillsPanel) {
+    cleanups.push(
+      client.addCommandCenterItem({
+        id: "quick-tools-open-skills",
+        title: "Skills",
+        icon: "Sparkles",
+        keywords: ["skill", "skills", "agent skills", "quick tools"],
+        context: "agent",
+        onSelect({ openPanel }) {
+          openPanel("quick-tools-skills");
+        },
+      }),
+    );
+  }
 
   // 5. Register client slash commands for global prompt shortcuts asynchronously
   let slashCleanups: Array<() => void> = [];

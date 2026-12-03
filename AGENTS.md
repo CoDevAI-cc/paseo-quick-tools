@@ -1,13 +1,13 @@
 # Quick Tools: Agent Guide
 
-Quick Tools (`@paseo-plugin/quick-tools`) is a Paseo plugin for one-click quick prompts, slash shortcuts, a workspace inspection popover, and automated `Local` / `WT` workspace labeling.
+Quick Tools (`@paseo-plugin/quick-tools`) is a Paseo plugin for one-click quick prompts, slash shortcuts, a multi-provider agent skills browser, and automated `Local` / `WT` workspace labeling.
 
 ## Repository Layout
 
-- `index.client.tsx` — Client plugin entry (`addComposerPill` for active agent composers, `addComposerItem` for draft/new-workspace composers, `addSettingsScreen`, `addCommandCenterItem`, `addSlashCommand` for prompt shortcuts, and the initial workspace label sync RPC).
+- `index.client.tsx` — Client plugin entry (`addComposerPill` for active agent composers, `addComposerItem` for draft/new-workspace composers, `addAgentPanel` / `addWorkspacePanel` for `quick-tools-skills`, `addSettingsScreen`, `addCommandCenterItem`, `addSlashCommand` for prompt shortcuts, and the initial workspace label sync RPC).
 - `index.server.ts` — Daemon plugin entry (`registerSettings`, `handle` RPCs, and the `workspace.create.after` auto-label hook).
-- `client/` — React Native UI rendered by React Native Web on desktop/web and natively on iOS/Android (composer popover, draft combobox item, quick prompts manager modal, settings screen, ephemeral option extractor, prompt matcher/resolver, prompt executor, color palette). Browser-only DOM work must be gated behind `Platform.OS === "web"`.
-- `server/` — Node.js (`>=22.13.0`) daemon modules (quick prompts store with atomic `0600` writes and legacy migration, workspace tagger, host capability detection).
+- `client/` — React Native UI rendered by React Native Web on desktop/web and natively on iOS/Android (tabbed `Prompts | Skills` composer popover, shared skills browser & invoker, skills agent panel, draft combobox item, quick prompts manager modal, settings screen, ephemeral option extractor, prompt matcher/resolver, prompt executor, color palette). Browser-only DOM work must be gated behind `Platform.OS === "web"`.
+- `server/` — Node.js (`>=22.13.0`) daemon modules (quick prompts store with atomic `0600` writes and legacy migration, multi-provider skills resolver/service, workspace tagger, host capability detection).
 - `shared/` — Pure logic and Zod contracts (`shared/contracts.ts`: RPC definitions, host settings schema, built-in prompt defaults, color palettes) shared by client and daemon.
 - `tests/` — Vitest unit, component interaction, host-module boundary, and server-entry guard tests. Excluded from `package.json` `files`.
 - `preview/` — Dev-only harness that renders the real client components with fictional data (`node preview/build.mjs`, hash-routed scenes in `preview/showcase.tsx`); used to regenerate `assets/screenshots/`. Excluded from the root `tsconfig.json` but covered by its own `preview/tsconfig.json` in `npm run typecheck`.

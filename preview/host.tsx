@@ -76,6 +76,9 @@ export const previewStore = {
 const mockPaseo = {
   agents: {
     ref: () => ({
+      send: async (text: string) => {
+        emitToast("info", `Sent: ${text}`);
+      },
       timeline: {
         refetch: async () => ({
           entries: [
@@ -100,8 +103,10 @@ export function useComposers() {
   return [
     {
       context: "agent",
+      prompt: "",
       setModel: async () => true,
       setPrompt: () => {},
+      insertText: () => {},
       focus: async () => {},
     },
   ];
@@ -110,8 +115,10 @@ export function useComposers() {
 export function useComposer() {
   return {
     context: "draft",
+    prompt: "",
     setModel: async () => true,
     setPrompt: () => {},
+    insertText: () => {},
     focus: async () => {},
   };
 }
@@ -143,6 +150,8 @@ export function useAgent(_id: string, selector: (a: unknown) => unknown) {
 
 const mockSettingsValues = {
   aiSuggestions: true,
+  enableSkills: true,
+  showBuiltInCommands: true,
   autoLabelWorkspaces: true,
   localLabelColor: "sky",
   worktreeLabelColor: "violet",
@@ -158,6 +167,52 @@ export function useSettings(_schema: unknown) {
     save: async () => true,
   };
 }
+
+const FICTIONAL_SKILLS = [
+  {
+    id: "proj-release-check",
+    name: "release-check",
+    description:
+      "Run pre-release checks across acme-storefront workspaces and verify build artifacts.",
+    source: {
+      kind: "project",
+      label: "Project",
+      dir: "~/Projects/acme-storefront/.agents/skills",
+    },
+    path: "~/Projects/acme-storefront/.agents/skills/release-check/SKILL.md",
+    userInvocable: true,
+    status: "discovered",
+    body: "1. Run typecheck and unit tests across checkout-flow.\n2. Verify bundle outputs and changelog entries.\n3. Report any failing gates before tagging.",
+  },
+  {
+    id: "personal-diff-review",
+    name: "diff-review",
+    description: "Audit staged diff for security regressions, type safety, and edge-case coverage.",
+    source: {
+      kind: "personal",
+      label: "Personal",
+      dir: "~/.agents/skills",
+    },
+    path: "~/.agents/skills/diff-review/SKILL.md",
+    userInvocable: true,
+    status: "discovered",
+    body: "Inspect the current branch diff against main.\nHighlight correctness risks, missing tests, and unintended API changes.",
+  },
+  {
+    id: "plugin-checkout-guard",
+    name: "checkout-guard",
+    description: "Background convention check for idempotency keys on payment mutations.",
+    source: {
+      kind: "plugin",
+      label: "Plugin",
+      dir: "~/.paseo/plugins/acme-payments/skills",
+    },
+    path: "~/.paseo/plugins/acme-payments/skills/checkout-guard/SKILL.md",
+    userInvocable: false,
+    status: "discovered",
+    body: "Automatically verify that payment intent handlers enforce an idempotency key header.",
+  },
+];
 
 export function useRpc(contract: { name: string }) {
   return async (input: Record<string, unknown> = {}) => {
@@ -178,6 +233,43 @@ export function useRpc(contract: { name: string }) {
         return { success: true };
       case "quick_tools.workspace_labels.sync.request":
         return { tagged: 12, skipped: 3 };
+      case "quick_tools.skills.list.request":
+        return {
+          provider: "zai",
+          scanned: true,
+          cwd: "~/Projects/acme-storefront/.worktrees/checkout-flow",
+          skills: FICTIONAL_SKILLS.map(({ body: _body, ...entry }) => entry),
+          reported: {
+            available: true,
+            error: null,
+            skills: [
+              {
+                name: "simplify",
+                description: "Review changed code for reuse, quality, and efficiency.",
+                argumentHint: "[focus]",
+              },
+            ],
+            commands: [
+              {
+                name: "compact",
+                description: "Compact conversation context while preserving key decisions.",
+                argumentHint: "[instructions]",
+              },
+            ],
+          },
+        };
+      case "quick_tools.skills.read.request": {
+        const found = FICTIONAL_SKILLS.find((skill) => skill.id === input.skillId);
+        if (!found) {
+          throw new Error(`Unknown preview skill: ${String(input.skillId)}`);
+        }
+        return {
+          name: found.name,
+          description: found.description,
+          path: found.path,
+          body: found.body,
+        };
+      }
       default:
         throw new Error(`Unexpected preview RPC: ${contract.name}`);
     }
@@ -223,6 +315,12 @@ const ICON_PATHS: Record<string, string> = {
   Trash2:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
   ChevronDown: '<path d="M6 9l6 6 6-6"/>',
+  Pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  CornerDownLeft: '<polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+  Maximize2:
+    '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  ArrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  Search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 };
 
 export function Icon({
@@ -361,12 +459,15 @@ export function TextInput({
   onChangeText,
   placeholder,
   multiline,
+  testID,
 }: {
   style?: unknown;
   value?: string;
   onChangeText?: (text: string) => void;
   placeholder?: string;
+  placeholderTextColor?: string;
   multiline?: boolean;
+  testID?: string;
 }) {
   const flat = flattenStyle(style) as React.CSSProperties;
   const shared: React.CSSProperties = {
@@ -382,6 +483,7 @@ export function TextInput({
   if (multiline) {
     return (
       <textarea
+        data-testid={testID}
         style={{ ...shared, minHeight: 64 }}
         value={value ?? ""}
         placeholder={placeholder}
@@ -391,6 +493,7 @@ export function TextInput({
   }
   return (
     <input
+      data-testid={testID}
       style={shared}
       value={value ?? ""}
       placeholder={placeholder}

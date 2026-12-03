@@ -6,6 +6,8 @@ import {
   quickPromptsProjectSetRpc,
   quickPromptsSettings,
   quickPromptsWorkspaceLabelsSyncRpc,
+  quickToolsSkillsListRpc,
+  quickToolsSkillsReadRpc,
   DEFAULT_QUICK_PROMPT_ITEMS,
   QuickPromptItemSchema,
   WorkspaceLabelColorSchema,
@@ -20,31 +22,42 @@ describe("quick-tools contracts", () => {
     expect(quickPromptsWorkspaceLabelsSyncRpc.name).toBe(
       "quick_tools.workspace_labels.sync.request",
     );
+    expect(quickToolsSkillsListRpc.name).toBe("quick_tools.skills.list.request");
+    expect(quickToolsSkillsReadRpc.name).toBe("quick_tools.skills.read.request");
   });
 
-  it("defaults autoLabelWorkspaces and label colors in settings schema", () => {
+  it("defaults autoLabelWorkspaces, label colors, and skills flags in settings schema", () => {
     expect(quickPromptsSettings.schema.parse({})).toEqual({
       aiSuggestions: true,
       autoLabelWorkspaces: true,
       localLabelColor: "sky",
       worktreeLabelColor: "violet",
+      enableSkills: true,
+      showBuiltInCommands: true,
     });
-    expect(quickPromptsSettings.schema.parse({ aiSuggestions: false })).toEqual({
+    expect(
+      quickPromptsSettings.schema.parse({ aiSuggestions: false, enableSkills: false }),
+    ).toEqual({
       aiSuggestions: false,
       autoLabelWorkspaces: true,
       localLabelColor: "sky",
       worktreeLabelColor: "violet",
+      enableSkills: false,
+      showBuiltInCommands: true,
     });
     expect(
       quickPromptsSettings.schema.parse({
         localLabelColor: "emerald",
         worktreeLabelColor: "amber",
+        showBuiltInCommands: false,
       }),
     ).toEqual({
       aiSuggestions: true,
       autoLabelWorkspaces: true,
       localLabelColor: "emerald",
       worktreeLabelColor: "amber",
+      enableSkills: true,
+      showBuiltInCommands: false,
     });
     expect(WorkspaceLabelColorSchema.safeParse("invalid-color").success).toBe(false);
     expect(
