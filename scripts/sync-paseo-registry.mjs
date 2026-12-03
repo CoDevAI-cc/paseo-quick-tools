@@ -208,15 +208,17 @@ async function main() {
     isPlainObject(entry.repository) && Object.hasOwn(entry.repository, "commit");
   const previousCommit = typeof entry.artifact.commit === "string" ? entry.artifact.commit : "";
   const repoCommitSynced = !hasRepoCommit || entry.repository.commit === commit;
+  const hasTag = Object.hasOwn(entry.artifact, "tag");
+  const tagSynced = !hasTag || entry.artifact.tag === tag;
 
-  if (previousCommit === commit && repoCommitSynced) {
+  if (previousCommit === commit && repoCommitSynced && tagSynced) {
     console.log(`Registry pin is already up to date at ${commit} (${tag}).`);
     return;
   }
 
   const nextEntry = {
     ...entry,
-    artifact: { ...entry.artifact, commit },
+    artifact: { ...entry.artifact, commit, ...(hasTag ? { tag } : {}) },
     ...(hasRepoCommit ? { repository: { ...entry.repository, commit } } : {}),
   };
   const nextContent = `${JSON.stringify(nextEntry, null, 2)}\n`;
