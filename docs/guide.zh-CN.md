@@ -87,14 +87,43 @@ Quick Tools 维护两套相互独立的提示词：
 
 临时建议按设计即用即弃——它从实时会话中计算得出，不会持久化到提示词存储。
 
-## 7. 工作区标签（`Local` / `WT`）
+## 7. 跨 Agent 协作（`Agents` 面板与 `+ → Agent`）
+
+在插件设置 `Settings → Plugins → Quick Tools → Agents` 中开启 **Enable Cross-Agent Collaboration**（默认开启）后，可在同工作区及跨工作区 Agent 之间完成引用、审查、交接与派发：
+
+### 输入框附件源（`+ → Agent`）
+
+- 在任意运行中的 Agent 输入框点击 **`+` → `Agent`**（兼容 Paseo `>=0.17.3`）。
+- 按标题、工作区名称或 ID 搜索当前与跨工作区 Agent（列表以 `★ <工作区>` 标识当前工作区，前缀 `[状态] <标题>` 方便定位）。
+- 选中目标 Agent 后会向输入框插入紧凑的 `@agent` XML 上下文片段，便于当前 Agent 直接引用或审查另一会话。
+
+### `Agents` 面板（`quick-tools-agents`）
+
+可通过 **命令中心（`⌘K`）**（`Agents Hub`、`Review Another Agent`、`Handoff to Agent`、`Dispatch Agent in Workspace`）或在活动输入框中触发斜杠指令打开面板：
+
+- `/agents` —— 打开 `Agents` 面板默认视图。
+- `/review-agent` —— 直接进入 **Review**（审查）页签。
+- `/handoff` —— 直接进入 **Handoff**（消息/交接）页签。
+- `/dispatch` —— 直接进入 **Dispatch**（跨工作区派发）页签。
+
+> 提示：若用户在快捷提示词中启用的 `shortcut` 与上述指令同名，Quick Tools 会自动让位给用户自定义的快捷指令。
+
+#### 三大协作模式
+
+1. **Review（审查）**：选择同工作区或跨工作区 Agent，按 `Ref Only` 或 `Brief (2K)` / `Compact (8K)` / `Detailed (20K)` 档位实时预览摘要（`Live Preview`），填写可选审查重点后，点击 **Insert to Composer** 填入当前输入框或 **Send Now** 立即发送只读审查请求。
+2. **Handoff（交接与消息传递）**：选择目标 Agent，支持两种方式：
+   - **Direct Message** —— 直接向目标会话投递指令（支持 `Queue` / `Steer` / `Interrupt`；标准版宿主如不支持运行时控制参数则自动降级为常规入队发送）。
+   - **Smart Handoff** —— 检测到宿主已安装 `paseo-handoff` 技能时调用 `/paseo-handoff`，未安装时自动回退为内置 8 段结构化交接模板，可附带摘要并选择填入编辑器或直接发送。
+3. **Dispatch（新建与跨工作区派发）**：向已有工作区或新建 Git Worktree（`Branch off`、`Checkout branch`、分支名）启动新 Agent，支持选择 Provider / 模型 / 模式、以全新任务或当前 Agent 快照发起，并可选附带回传指令以便目标 Agent 完成后汇报回原 Agent。若创建 Worktree 成功但创建 Agent 失败，面板会保留已创建工作区供直接重试，避免重复创建多余 Worktree。
+
+## 8. 工作区标签（`Local` / `WT`）
 
 - **自动打标**：启用 **Auto-label Workspaces**（默认开启）时，每个新建的非后台工作区都会通过 `workspace.create.after` 钩子自动打标。
 - **手动同步**：在设置的 **Workspace Labels** 区域使用 **Sync Now** 为存量工作区补打标签。
 - **颜色**：`Local` 默认 `sky`，`WT` 默认 `violet`，均可在设置中修改。修改颜色并同步会更新宿主标签目录，并为已有标签重新着色。
 - 后台运行或正在归档的工作区会被跳过。
 
-## 8. 宿主数据存储与隐私
+## 9. 宿主数据存储与隐私
 
 - 提示词数据位于 `<PASEO_HOME>/plugin-data/quick-tools/`：全局为 `quick-prompts.json`，项目级为 `project-quick-prompts.json`。
 - 文件以 `0600` 权限原子写入，写入失败不会破坏已有数据。

@@ -18,9 +18,10 @@ const WIDTH = 1200;
 const HEIGHT = 760;
 
 const SHOTS = [
-  { view: "popover", file: "composer-popover.png" },
-  { view: "manager", file: "quick-prompts-manager.png" },
-  { view: "settings", file: "plugin-settings.png" },
+  { view: "popover", file: "composer-popover.png", width: WIDTH, height: HEIGHT },
+  { view: "agents", file: "agents-hub.png", width: WIDTH, height: HEIGHT },
+  { view: "manager", file: "quick-prompts-manager.png", width: WIDTH, height: HEIGHT },
+  { view: "settings", file: "plugin-settings.png", width: WIDTH, height: 900 },
 ];
 
 const MIME_TYPES = {
@@ -112,10 +113,10 @@ function captureShot(chromeBin, shot, index) {
         `--user-data-dir=${profileDir}`,
         "--hide-scrollbars",
         "--force-device-scale-factor=2",
-        `--window-size=${WIDTH},${HEIGHT}`,
+        `--window-size=${shot.width},${shot.height}`,
         "--timeout=12000",
         `--screenshot=${outPath}`,
-        `${baseUrl}/index.html#${shot.view}`,
+        `${baseUrl}/index.html?chrome=0#${shot.view}`,
       ],
       { cwd: rootDir, stdio: ["ignore", "ignore", "inherit"] },
     );
@@ -136,7 +137,7 @@ function captureShot(chromeBin, shot, index) {
         );
         return;
       }
-      console.log(`Captured ${shot.file} (${WIDTH}x${HEIGHT}@2x, ${bytes} bytes)`);
+      console.log(`Captured ${shot.file} (${shot.width}x${shot.height}@2x, ${bytes} bytes)`);
       resolve();
     });
   });
