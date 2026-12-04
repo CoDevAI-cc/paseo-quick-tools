@@ -26,6 +26,15 @@ export function setCachedGlobalItems(items: QuickPromptItem[]) {
   }
 }
 
+export function subscribeGlobalQuickPrompts(
+  listener: (items: QuickPromptItem[]) => void,
+): () => void {
+  globalItemSubscribers.add(listener);
+  return () => {
+    globalItemSubscribers.delete(listener);
+  };
+}
+
 export function setCachedProjectConfig(
   projectId: string,
   config: { items: QuickPromptItem[]; disabledGlobalIds: string[]; order?: string[] },

@@ -1,9 +1,10 @@
 import React from "react";
-import { Icon, previewStore } from "./host.js";
+import { Icon, notifyPreviewNavigation, previewStore } from "./host.js";
 import { QuickToolsPopover } from "../client/popover.js";
 import { QuickPromptsModal } from "../client/modal.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
 import { SkillsPanel } from "../client/skills-panel.js";
+import { AgentsPanel } from "../client/agents-panel.js";
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { QuickPromptItem } from "../shared/contracts.js";
 
@@ -438,9 +439,58 @@ export function SkillsScene() {
   );
 }
 
+export function AgentsScene() {
+  previewStore.globalItems = FICTIONAL_ITEMS;
+  return (
+    <div
+      style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#0f1115" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "12px 20px",
+          borderBottom: "1px solid #22252d",
+          background: "#13151b",
+        }}
+      >
+        <Icon name="Bot" size={14} color="#8fb0fa" />
+        <span style={{ fontSize: 13, fontWeight: 600, color: "#e6e9ef" }}>Agents Hub</span>
+        <span style={{ fontSize: 12, color: "#78808f" }}>
+          acme-storefront · checkout-flow · feat/checkout-flow
+        </span>
+      </div>
+      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+        <AgentsPanel
+          context="agent"
+          workspaceId="ws-checkout-flow"
+          agentId="agent-checkout-flow"
+          params={{ agentId: "agent-checkout-flow" }}
+          revision={1}
+          tab={{
+            setModified: () => {},
+            state: undefined,
+            setState: () => {},
+          }}
+          theme={THEME}
+          host={{ id: "mac-studio-01", label: "mac-studio-01" }}
+          layout={{ compact: false, platform: "web" }}
+          navigation={{
+            openAgent: ({ agentId }) => notifyPreviewNavigation(`Open agent: ${agentId}`),
+            openWorkspace: ({ workspaceId }) =>
+              notifyPreviewNavigation(`Open workspace: ${workspaceId}`),
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export const SCENES: Record<string, () => React.ReactElement> = {
   popover: PopoverScene,
   skills: SkillsScene,
+  agents: AgentsScene,
   manager: ManagerScene,
   settings: SettingsScene,
 };

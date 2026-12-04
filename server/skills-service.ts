@@ -169,6 +169,48 @@ function resolveAgentCwd(
   );
 }
 
+function normalizeSkillName(name: string): string {
+  return name.trim().replace(/^\/+/, "").toLowerCase();
+}
+
+export async function hasSkillNamed(
+  agentId: string,
+  skillName: string,
+  context: PluginHandlerContext,
+  roots?: Partial<SkillRoots>,
+): Promise<boolean> {
+  const target = normalizeSkillName(skillName);
+  if (!target) {
+    return false;
+  }
+
+  const resolvedRoots = mergeSkillRoots(roots);
+  const handle = context.paseo.agents.ref(agentId);
+  const snapshot = await resolveAgentSnapshot(handle);
+  const cwd = resolveAgentCwd(snapshot, handle);
+
+  const { skills } = snapshot
+    ? await discoverSkillsForAgent(snapshot.provider, cwd, resolvedRoots)
+    : { skills: [] };
+
+  if (skills.some((skill) => normalizeSkillName(skill.name) === target)) {
+    return true;
+  }
+
+  if (!supportsCommands(handle)) {
+    return false;
+  }
+
+  try {
+    const response = await handle.commands();
+    const rawCommands = Array.isArray(response?.commands) ? response.commands : [];
+    const selected = selectReported(rawCommands, new Set(skills.map((skill) => skill.name)));
+    return selected.skills.some((skill) => normalizeSkillName(skill.name) === target);
+  } catch {
+    return false;
+  }
+}
+
 export function createListSkillsHandler(roots?: Partial<SkillRoots>) {
   return async (
     input: QuickToolsSkillsListInput,

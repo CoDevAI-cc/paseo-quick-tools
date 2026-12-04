@@ -17,6 +17,7 @@ import {
 } from "../shared/contracts.js";
 import { WORKSPACE_LABEL_COLOR_OPTIONS } from "./color-palette.js";
 import { QuickPromptsModal } from "./modal.js";
+import { notifyEnableAgentsChanged } from "./use-agents-hub.js";
 import { useGlobalQuickPrompts } from "./use-quick-prompts.js";
 
 export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
@@ -34,6 +35,7 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
   const aiSuggestions = isReady ? settings.values.aiSuggestions : true;
   const enableSkills = isReady ? (settings.values.enableSkills ?? true) : true;
   const showBuiltInCommands = isReady ? (settings.values.showBuiltInCommands ?? true) : true;
+  const enableAgents = isReady ? (settings.values.enableAgents ?? true) : true;
   const autoLabelWorkspaces = isReady ? settings.values.autoLabelWorkspaces : true;
   const localLabelColor: WorkspaceLabelColor = isReady
     ? (settings.values.localLabelColor ?? DEFAULT_LOCAL_LABEL_COLOR)
@@ -64,6 +66,21 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
     (enabled: boolean) => {
       if (settings.status === "ready") {
         void settings.save({ ...settings.values, showBuiltInCommands: enabled }, settings.revision);
+      }
+    },
+    [settings],
+  );
+
+  const toggleEnableAgents = useCallback(
+    (enabled: boolean) => {
+      if (settings.status === "ready") {
+        void settings
+          .save({ ...settings.values, enableAgents: enabled }, settings.revision)
+          .then((saved) => {
+            if (saved) {
+              notifyEnableAgentsChanged(enabled);
+            }
+          });
       }
     },
     [settings],
@@ -203,6 +220,18 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
             value={showBuiltInCommands}
             disabled={controlsDisabled || !enableSkills}
             onValueChange={toggleShowBuiltInCommands}
+          />
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection title="Agents">
+        <SettingsCard>
+          <SettingsSwitch
+            testID="settings-enable-agents"
+            label="Enable Cross-Agent Collaboration"
+            hint="Enable @Agent context attachments, the Agents Hub panel, and /agents, /review-agent, /handoff, /dispatch commands"
+            value={enableAgents}
+            disabled={controlsDisabled}
+            onValueChange={toggleEnableAgents}
           />
         </SettingsCard>
       </SettingsSection>

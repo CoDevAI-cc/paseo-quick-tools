@@ -35,6 +35,7 @@
 4. **Ephemeral Option Extraction & Rule Matching**: Extracts confirmed `[y/n]` or anchored choice lists from the latest idle assistant message while ignoring code blocks and status reports, alongside keyword, regex, status, and agent-profile rules.
 5. **Global & Project Prompt Manager**: Persists global and per-project prompt configurations under `<PASEO_HOME>/plugin-data/quick-tools/` with enable/disable toggles, ordering, icons, color badges, slash shortcuts, and reset confirmation.
 6. **Automated Workspace Labeling**: Tags newly created and existing workspaces as `Local` or `WT` via `workspace.create.after` and manual/settings-triggered sync RPCs.
+7. **Cross-Agent Collaboration (`Agents` Hub & `Agent` Attachment Source)**: Attach compact conversation snapshots from other agents via `+ → Agent`, review or hand off tasks across agents (`Direct Message` with `queue`/`steer`/`interrupt` or `Smart Handoff` via `/paseo-handoff` / 8-section fallback), and dispatch new agents into existing workspaces or new Git worktrees.
 
 ## Standard Paseo vs Custom-Features Paseo
 
@@ -96,8 +97,9 @@ paseo plugin ls
 ## Entry Points
 
 - **Composer Pill (`Quick Tools`)**: Opens the `Prompts | Skills` popover over active agent composers (`Open tab` jumps to the full Skills panel).
-- **Skills Agent Panel & Command Center**: `Skills` (`quick-tools-skills` / `quick-tools-open-skills` in `⌘K`) displays full `SKILL.md` instructions, file paths, and invocation controls.
-- **Plugin Settings**: `Settings → Plugins → Quick Tools` — configure AI ephemeral suggestions, open the Quick Prompts Manager modal, toggle `Enable Skills` / `Show Built-in Commands`, toggle auto-labeling, configure `Local` / `WT` badge colors, and trigger workspace label sync.
+- **Skills & Agents Panels / Command Center**: `Skills` (`quick-tools-skills`) displays full `SKILL.md` instructions and invocation controls; `Agents` (`quick-tools-agents` / `/agents`, `/review-agent`, `/handoff`, `/dispatch` / `⌘K`) provides cross-agent review, handoff, and workspace dispatch.
+- **Composer Attachment Source (`+ → Agent`)**: Search and attach compact snapshots from other agents in the current or other workspaces.
+- **Plugin Settings**: `Settings → Plugins → Quick Tools` — configure AI ephemeral suggestions, open the Quick Prompts Manager modal, toggle `Enable Skills` / `Show Built-in Commands` / `Enable Cross-Agent Collaboration`, toggle auto-labeling, configure `Local` / `WT` badge colors, and trigger workspace label sync.
 - **Command Center (Settings)**: `Configure Quick Tools` (`quick-tools-settings`) opens plugin settings directly.
 - **Slash Commands**: Enabled prompts with a `shortcut` register `/<shortcut>` in active agent composers.
 

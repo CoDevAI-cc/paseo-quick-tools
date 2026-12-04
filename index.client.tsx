@@ -1,22 +1,116 @@
+import { settingsRpc } from "@getpaseo/plugin";
 import type { PluginClientContext, PluginButtonRegistration } from "@getpaseo/plugin/client";
 import { QuickPromptsSettingsScreen } from "./client/settings-screen.js";
 import { QuickToolsPopover } from "./client/popover.js";
 import { QuickPromptsComposerItem } from "./client/composer-item.js";
 import { SkillsPanel } from "./client/skills-panel.js";
+import { AgentsPanel } from "./client/agents-panel.js";
+import {
+  setPendingAgentsPanelIntent,
+  subscribeEnableAgentsSetting,
+  type AgentsPanelMode,
+  type WorkspaceLayoutLike,
+} from "./client/use-agents-hub.js";
 import {
   quickPromptsGlobalGetRpc,
   quickPromptsWorkspaceLabelsSyncRpc,
+  quickToolsAgentAttachmentSource,
   type QuickPromptItem,
 } from "./shared/contracts.js";
-import { setCachedGlobalItems } from "./client/use-quick-prompts.js";
+import { setCachedGlobalItems, subscribeGlobalQuickPrompts } from "./client/use-quick-prompts.js";
+
+interface CollaborationCommandSpec {
+  id: string;
+  commandName: string;
+  title: string;
+  icon: string;
+  keywords: readonly string[];
+  description: string;
+  argumentHint: string;
+  mode?: AgentsPanelMode;
+}
+
+const COLLABORATION_COMMANDS: readonly CollaborationCommandSpec[] = [
+  {
+    id: "quick-tools-agents-hub",
+    commandName: "agents",
+    title: "Agents Hub",
+    icon: "Bot",
+    keywords: ["agents", "collaboration", "cross-agent", "hub"],
+    description: "Open Cross-Agent Collaboration hub",
+    argumentHint: "[query]",
+  },
+  {
+    id: "quick-tools-review-agent",
+    commandName: "review-agent",
+    title: "Review Agent",
+    icon: "Eye",
+    keywords: ["review", "agent", "snapshot", "context"],
+    description: "Review another agent's context snapshot",
+    argumentHint: "[agent query]",
+    mode: "review",
+  },
+  {
+    id: "quick-tools-handoff-agent",
+    commandName: "handoff",
+    title: "Handoff to Agent",
+    icon: "ArrowRightLeft",
+    keywords: ["handoff", "delegate", "agent", "message"],
+    description: "Hand off a task to another agent",
+    argumentHint: "[agent query]",
+    mode: "handoff",
+  },
+  {
+    id: "quick-tools-dispatch-agent",
+    commandName: "dispatch",
+    title: "Dispatch Across Workspaces",
+    icon: "GitBranch",
+    keywords: ["dispatch", "worktree", "workspace", "spawn", "agent"],
+    description: "Dispatch a new agent across workspaces or worktrees",
+    argumentHint: "[workspace or task]",
+    mode: "dispatch",
+  },
+];
+
+function openAgentsPanel(context: {
+  openPanel?: (id: string, options?: { location?: "workspace" | "explorer" }) => void;
+  workspaceLayout?: WorkspaceLayoutLike;
+}): void {
+  if (typeof context.workspaceLayout?.open === "function") {
+    try {
+      context.workspaceLayout.open({ panelId: "quick-tools-agents" });
+      return;
+    } catch {
+      // Fall back to openPanel on hosts where workspaceLayout.open rejects panel targets
+    }
+  }
+  context.openPanel?.("quick-tools-agents");
+}
+
+function resolveEnableAgentsSetting(result: unknown): boolean {
+  if (!result || typeof result !== "object") return true;
+  const record = result as { status?: unknown; values?: unknown };
+  if (record.status !== "ready" || !record.values || typeof record.values !== "object") {
+    return true;
+  }
+  const values = record.values as { enableAgents?: unknown };
+  return typeof values.enableAgents === "boolean" ? values.enableAgents : true;
+}
 
 export default function contribute(client: PluginClientContext) {
   const cleanups: Array<() => void> = [];
 
+  const clientWorkspaceLayout = (client as { workspaceLayout?: WorkspaceLayoutLike })
+    .workspaceLayout;
+  const hasWorkspaceLayout = typeof clientWorkspaceLayout?.open === "function";
   const hasSkillsPanel =
     (typeof client.addAgentPanel === "function" ||
       typeof client.addWorkspacePanel === "function") &&
     typeof client.openPanel === "function";
+  const hasAgentsPanel =
+    (typeof client.addAgentPanel === "function" ||
+      typeof client.addWorkspacePanel === "function") &&
+    (typeof client.openPanel === "function" || hasWorkspaceLayout);
 
   // 1. Register Composer Pill using native Paseo API
   const pills = new Map<string, { workspaceId: string; registration: PluginButtonRegistration }>();
@@ -172,15 +266,77 @@ export default function contribute(client: PluginClientContext) {
     );
   }
 
-  // 5. Register client slash commands for global prompt shortcuts asynchronously
+  // 6. Register Cross-Agent Collaboration features when enableAgents is enabled
+  let agentCleanups: Array<() => void> = [];
+
+  function syncAgentsFeatures(enableAgents: boolean) {
+    for (const cleanup of agentCleanups) cleanup();
+    agentCleanups = [];
+    if (!enableAgents) return;
+
+    if (typeof client.addAttachmentSource === "function") {
+      agentCleanups.push(client.addAttachmentSource(quickToolsAgentAttachmentSource));
+    }
+
+    if (typeof client.addAgentPanel === "function") {
+      agentCleanups.push(
+        client.addAgentPanel({
+          id: "quick-tools-agents",
+          title: "Agents",
+          icon: "Bot",
+          Component: AgentsPanel,
+        }),
+      );
+    } else if (typeof client.addWorkspacePanel === "function") {
+      agentCleanups.push(
+        client.addWorkspacePanel({
+          id: "quick-tools-agents",
+          title: "Agents",
+          icon: "Bot",
+          context: "agent",
+          Component: AgentsPanel,
+        }),
+      );
+    }
+
+    if (hasAgentsPanel && typeof client.addCommandCenterItem === "function") {
+      for (const spec of COLLABORATION_COMMANDS) {
+        agentCleanups.push(
+          client.addCommandCenterItem({
+            id: spec.id,
+            title: spec.title,
+            icon: spec.icon,
+            keywords: [...spec.keywords],
+            context: "agent",
+            onSelect(context) {
+              setPendingAgentsPanelIntent(context.agent.id, {
+                mode: spec.mode,
+              });
+              openAgentsPanel(context as Parameters<typeof openAgentsPanel>[0]);
+            },
+          }),
+        );
+      }
+    }
+  }
+
+  // 7. Register client slash commands for global prompt shortcuts, followed by collaboration commands
   let slashCleanups: Array<() => void> = [];
 
-  function registerSlashCommands(items: QuickPromptItem[]) {
+  function registerSlashCommands(items: QuickPromptItem[], enableAgents: boolean) {
     for (const cleanup of slashCleanups) cleanup();
     slashCleanups = [];
 
+    if (typeof client.addSlashCommand !== "function") return;
+
+    const usedShortcuts = new Set<string>();
+
     for (const item of items) {
       if (!item.shortcut || !item.enabled) continue;
+      const normalizedShortcut = item.shortcut.trim().toLowerCase().replace(/^\/+/, "");
+      if (normalizedShortcut) {
+        usedShortcuts.add(normalizedShortcut);
+      }
       slashCleanups.push(
         client.addSlashCommand({
           name: item.shortcut,
@@ -196,18 +352,70 @@ export default function contribute(client: PluginClientContext) {
         }),
       );
     }
+
+    if (!enableAgents) return;
+
+    for (const spec of COLLABORATION_COMMANDS) {
+      if (usedShortcuts.has(spec.commandName)) continue;
+      slashCleanups.push(
+        client.addSlashCommand({
+          name: spec.commandName,
+          description: spec.description,
+          argumentHint: spec.argumentHint,
+          context: "agent",
+          onSubmit(context) {
+            const query = context.args?.trim() ?? "";
+            setPendingAgentsPanelIntent(context.agent.id, {
+              mode: spec.mode,
+              query: query || undefined,
+            });
+            openAgentsPanel(context as Parameters<typeof openAgentsPanel>[0]);
+          },
+        }),
+      );
+    }
   }
 
-  // Initial load
-  client
-    .rpc(quickPromptsGlobalGetRpc, {})
-    .then((res) => {
-      setCachedGlobalItems(res.items);
-      registerSlashCommands(res.items);
-    })
-    .catch(() => {
-      // Ignored
-    });
+  let currentEnableAgents = true;
+  let currentGlobalItems: QuickPromptItem[] = [];
+  let initialLoadComplete = false;
+
+  // Initial load: read settings (for enableAgents) and global quick prompts
+  const settingsPromise = client.rpc(settingsRpc("quick-tools").read, {}).catch(() => null);
+  const promptsPromise = client.rpc(quickPromptsGlobalGetRpc, {}).catch(() => null);
+
+  void Promise.all([settingsPromise, promptsPromise]).then(([settingsRes, promptsRes]) => {
+    if (stopped) return;
+    currentEnableAgents = resolveEnableAgentsSetting(settingsRes);
+    syncAgentsFeatures(currentEnableAgents);
+    currentGlobalItems = promptsRes?.items ?? [];
+    if (promptsRes?.items) {
+      setCachedGlobalItems(currentGlobalItems);
+    }
+    initialLoadComplete = true;
+    registerSlashCommands(currentGlobalItems, currentEnableAgents);
+  });
+
+  cleanups.push(
+    subscribeEnableAgentsSetting((enabled) => {
+      if (stopped) return;
+      currentEnableAgents = enabled;
+      syncAgentsFeatures(currentEnableAgents);
+      if (initialLoadComplete) {
+        registerSlashCommands(currentGlobalItems, currentEnableAgents);
+      }
+    }),
+  );
+
+  cleanups.push(
+    subscribeGlobalQuickPrompts((items) => {
+      if (stopped) return;
+      currentGlobalItems = items;
+      if (initialLoadComplete) {
+        registerSlashCommands(currentGlobalItems, currentEnableAgents);
+      }
+    }),
+  );
 
   // Backfill Local / WT labels for existing workspaces when auto-labeling is enabled
   void client.rpc(quickPromptsWorkspaceLabelsSyncRpc, {}).catch((error) => {
@@ -218,6 +426,9 @@ export default function contribute(client: PluginClientContext) {
 
   return () => {
     for (const cleanup of cleanups) {
+      cleanup();
+    }
+    for (const cleanup of agentCleanups) {
       cleanup();
     }
     for (const cleanup of slashCleanups) {

@@ -71,6 +71,7 @@ describe("settings schema evolution & pure RPC contracts", () => {
       worktreeLabelColor: "amber",
       enableSkills: true,
       showBuiltInCommands: true,
+      enableAgents: true,
     });
   });
 
@@ -85,6 +86,7 @@ describe("settings schema evolution & pure RPC contracts", () => {
         worktreeLabelColor: { type: "string", default: contracts.DEFAULT_WORKTREE_LABEL_COLOR },
         enableSkills: { type: "boolean", default: true },
         showBuiltInCommands: { type: "boolean", default: true },
+        enableAgents: { type: "boolean", default: true },
       },
     });
   });
