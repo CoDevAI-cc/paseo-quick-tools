@@ -1,6 +1,6 @@
 {
   "name": "@paseo-plugin/quick-tools",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Quick prompts, slash shortcuts, multi-provider skills browser, and automated workspace labeling for Paseo",
   "keywords": [
