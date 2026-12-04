@@ -194,7 +194,7 @@ function WorkspaceRow({
 export function PopoverScene() {
   previewStore.globalItems = FICTIONAL_ITEMS;
   return (
-    <div style={{ display: "flex", height: "100vh", background: "#0f1115" }}>
+    <div style={{ display: "flex", flex: 1, minHeight: 0, background: "#0f1115" }}>
       <div
         style={{
           width: 260,
@@ -350,7 +350,7 @@ export function PopoverScene() {
 
 export function ManagerScene() {
   return (
-    <div style={{ height: "100vh", background: "#0f1115" }}>
+    <div style={{ flex: 1, minHeight: 0, background: "#0f1115" }}>
       <QuickPromptsModal
         visible
         onClose={() => {}}
@@ -368,11 +368,12 @@ export function SettingsScene() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        flex: 1,
         background: "#0f1115",
         display: "flex",
         justifyContent: "center",
-        paddingTop: 44,
+        paddingTop: 24,
+        paddingBottom: 28,
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
@@ -396,7 +397,13 @@ export function SkillsScene() {
   previewStore.globalItems = FICTIONAL_ITEMS;
   return (
     <div
-      style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#0f1115" }}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        minHeight: 0,
+        background: "#0f1115",
+      }}
     >
       <div
         style={{
@@ -443,7 +450,13 @@ export function AgentsScene() {
   previewStore.globalItems = FICTIONAL_ITEMS;
   return (
     <div
-      style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#0f1115" }}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        minHeight: 0,
+        background: "#0f1115",
+      }}
     >
       <div
         style={{

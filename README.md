@@ -15,17 +15,22 @@
   <img alt="Paseo 0.17.3 or later" src="https://img.shields.io/badge/Paseo-0.17.3%2B-8b5cf6">
   <img alt="Node 22.13 or later" src="https://img.shields.io/badge/Node-22.13%2B-339933">
   <img alt="Desktop, web and mobile" src="https://img.shields.io/badge/runs%20on-desktop%20%C2%B7%20web%20%C2%B7%20mobile-0ea5e9">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.3.0-10b981">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-10b981">
   <img alt="Apache-2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-blue">
+  <a href="https://codevai-cc.github.io/paseo-quick-tools/"><img alt="Live Demo" src="https://img.shields.io/badge/demo-live%20preview-6c9ef8"></a>
 </p>
 
 ## Interface Preview
 
+> **Interactive Live Demo** (fictional sandbox data): [Popover](https://codevai-cc.github.io/paseo-quick-tools/#popover) · [Skills](https://codevai-cc.github.io/paseo-quick-tools/#skills) · [Agents Hub](https://codevai-cc.github.io/paseo-quick-tools/#agents) · [Manager](https://codevai-cc.github.io/paseo-quick-tools/#manager) · [Settings](https://codevai-cc.github.io/paseo-quick-tools/#settings)
+
 ![Quick Tools unified composer popover with Prompts and Skills tabs](assets/screenshots/composer-popover.png)
+
+![Quick Tools Agents Hub panel for cross-agent review, handoff, and dispatch](assets/screenshots/agents-hub.png)
 
 ![Quick Prompts manager modal with triggers, shortcuts, icons, and color badges](assets/screenshots/quick-prompts-manager.png)
 
-![Quick Tools plugin settings with AI suggestions, Skills toggles, and workspace label policies](assets/screenshots/plugin-settings.png)
+![Quick Tools plugin settings with AI suggestions, Skills, Agents toggles, and workspace label policies](assets/screenshots/plugin-settings.png)
 
 ## Core Capabilities
 

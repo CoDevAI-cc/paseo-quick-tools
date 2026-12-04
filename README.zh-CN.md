@@ -15,17 +15,22 @@
   <img alt="Paseo 0.17.3 or later" src="https://img.shields.io/badge/Paseo-0.17.3%2B-8b5cf6">
   <img alt="Node 22.13 or later" src="https://img.shields.io/badge/Node-22.13%2B-339933">
   <img alt="Desktop, web and mobile" src="https://img.shields.io/badge/runs%20on-desktop%20%C2%B7%20web%20%C2%B7%20mobile-0ea5e9">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.3.0-10b981">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-10b981">
   <img alt="Apache-2.0 License" src="https://img.shields.io/badge/license-Apache--2.0-blue">
+  <a href="https://codevai-cc.github.io/paseo-quick-tools/"><img alt="Live Demo" src="https://img.shields.io/badge/demo-%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-6c9ef8"></a>
 </p>
 
 ## 界面预览
 
+> **在线交互演示（Live Demo，全虚构脱敏数据）**：[浮窗 Popover](https://codevai-cc.github.io/paseo-quick-tools/#popover) · [Skills 面板](https://codevai-cc.github.io/paseo-quick-tools/#skills) · [Agents 协作面板](https://codevai-cc.github.io/paseo-quick-tools/#agents) · [提示词管理](https://codevai-cc.github.io/paseo-quick-tools/#manager) · [插件设置](https://codevai-cc.github.io/paseo-quick-tools/#settings)
+
 ![Quick Tools 输入框浮窗：Prompts 与 Skills 分页切换](assets/screenshots/composer-popover.png)
+
+![Quick Tools Agents 协作面板：跨 Agent 审查、Handoff 与工作区派发](assets/screenshots/agents-hub.png)
 
 ![快捷提示词管理器：触发规则、斜杠指令、图标与配色徽章](assets/screenshots/quick-prompts-manager.png)
 
-![Quick Tools 插件设置：AI 选项提取、Skills 开关与工作区标签策略](assets/screenshots/plugin-settings.png)
+![Quick Tools 插件设置：AI 选项提取、Skills 与 Agents 开关及工作区标签策略](assets/screenshots/plugin-settings.png)
 
 ## 核心能力
 

@@ -87,14 +87,43 @@ Shortcuts run in the current agent context, so they always act on the composer's
 
 Ephemeral suggestions are transient by design — they are computed from the live conversation and never persisted to the prompt store.
 
-## 7. Workspace Labeling (`Local` / `WT`)
+## 7. Cross-Agent Collaboration (`Agents` Hub & `+ → Agent`)
+
+When **Enable Cross-Agent Collaboration** is enabled in plugin settings (`Settings → Plugins → Quick Tools → Agents`, on by default), Quick Tools adds two collaborative workflows across same-workspace and cross-workspace agents:
+
+### Composer Attachment (`+ → Agent`)
+
+- Click **`+` → `Agent`** in any active agent composer (supports `>=0.17.3`).
+- Search across active and recent agents by title, workspace name, or ID (results display a compact `★ <workspace>` badge for the current workspace and `[status] <title>`).
+- Selecting an agent inserts a compact `@agent` XML reference block with bounded recent conversation context so your current agent can cite or inspect another session without bloated logs.
+
+### `Agents` Panel (`quick-tools-agents`)
+
+Open the panel from **Command Center (`⌘K`)** (`Agents Hub`, `Review Another Agent`, `Handoff to Agent`, `Dispatch Agent in Workspace`) or via slash commands in an active composer:
+
+- `/agents` — opens the `Agents` panel on the default tab.
+- `/review-agent` — opens the **Review** tab.
+- `/handoff` — opens the **Handoff** tab.
+- `/dispatch` — opens the **Dispatch** tab.
+
+> Note: User-enabled quick-prompt shortcuts with the same slash name take precedence automatically over built-in collaboration slash aliases.
+
+#### Three Panel Modes
+
+1. **Review**: Pick any agent in the current or another workspace, inspect its `Live Preview` snapshot across `Brief (2K)` / `Compact (8K)` / `Detailed (20K)` or `Ref Only`, enter an optional review focus, and choose **Insert to Composer** or **Send Now**.
+2. **Handoff**: Target an existing agent and pick:
+   - **Direct Message** — send plain instructions immediately (`Queue`, `Steer`, or `Interrupt`; on standard hosts lacking turn behavior support, messages fall back to queued delivery cleanly).
+   - **Smart Handoff** — runs through `/paseo-handoff` when installed on the host, or uses a structured 8-section fallback template when absent, with optional context snapshot and **Insert to Composer** / **Send Now**.
+3. **Dispatch**: Launch a new agent inside an existing workspace or create a fresh Git worktree (`Branch off`, `Checkout branch`, `New branch name`), choose provider/model/mode and initial prompt (fresh task or handoff with current agent snapshot), and optionally append a report-back instruction targeting the originating agent. If worktree creation succeeds while agent creation fails, Quick Tools remembers the created workspace so you can retry directly without creating duplicate worktrees.
+
+## 8. Workspace Labeling (`Local` / `WT`)
 
 - **Auto-labeling**: With **Auto-label Workspaces** enabled (default), every newly created non-background workspace is tagged automatically via the `workspace.create.after` hook.
 - **Manual sync**: Use **Sync Now** under **Workspace Labels** in settings to backfill labels on existing workspaces.
 - **Colors**: `Local` defaults to `sky` and `WT` to `violet`; both can be changed from settings. Changing a color and syncing updates the host label catalog entry and re-colors existing labels.
 - Workspaces that are background or archiving are skipped.
 
-## 8. Host Data Storage and Privacy
+## 9. Host Data Storage and Privacy
 
 - Prompt data lives under `<PASEO_HOME>/plugin-data/quick-tools/` as `quick-prompts.json` (global) and `project-quick-prompts.json` (per project).
 - Files are written atomically with `0600` permissions on a shared host; a failed write never truncates existing data.
