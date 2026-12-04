@@ -152,6 +152,7 @@ const mockSettingsValues = {
   aiSuggestions: true,
   enableSkills: true,
   showBuiltInCommands: true,
+  enableAgents: true,
   autoLabelWorkspaces: true,
   localLabelColor: "sky",
   worktreeLabelColor: "violet",
@@ -214,6 +215,149 @@ const FICTIONAL_SKILLS = [
   },
 ];
 
+const FICTIONAL_AGENTS_CONTEXT = {
+  sourceAgentId: "agent-checkout-flow",
+  sourceWorkspaceId: "ws-checkout-flow",
+  hasHandoffSkill: true,
+  workspaces: [
+    {
+      id: "ws-checkout-flow",
+      projectId: "proj-acme-storefront",
+      projectDisplayName: "acme-storefront",
+      name: "checkout-flow",
+      title: "checkout-flow",
+      kind: "worktree",
+      directory: "~/Projects/acme-storefront/.worktrees/checkout-flow",
+      branch: "feat/checkout-flow",
+      labels: ["WT"],
+      status: "done",
+    },
+    {
+      id: "ws-acme-main",
+      projectId: "proj-acme-storefront",
+      projectDisplayName: "acme-storefront",
+      name: "acme-storefront",
+      title: "acme-storefront (main)",
+      kind: "local_checkout",
+      directory: "~/Projects/acme-storefront",
+      branch: "main",
+      labels: ["Local"],
+      status: "done",
+    },
+    {
+      id: "ws-payments-spike",
+      projectId: "proj-acme-payments",
+      projectDisplayName: "acme-payments",
+      name: "payments-spike",
+      title: "payments-spike",
+      kind: "worktree",
+      directory: "~/Projects/acme-payments/.worktrees/webhooks",
+      branch: "spike/webhooks",
+      labels: ["WT"],
+      status: "running",
+    },
+  ],
+  agents: [
+    {
+      id: "agent-checkout-flow",
+      title: "Checkout Flow Fix",
+      provider: "zai",
+      model: "glm-4.7",
+      status: "idle",
+      workspaceId: "ws-checkout-flow",
+      cwd: "~/Projects/acme-storefront/.worktrees/checkout-flow",
+      updatedAt: "2026-12-04T09:40:00.000Z",
+      lastActivityAt: "2026-12-04T09:40:00.000Z",
+    },
+    {
+      id: "agent-checkout-tests",
+      title: "Checkout Test Runner",
+      provider: "claude",
+      model: "claude-sonnet-4-5",
+      status: "running",
+      workspaceId: "ws-checkout-flow",
+      cwd: "~/Projects/acme-storefront/.worktrees/checkout-flow",
+      updatedAt: "2026-12-04T09:45:00.000Z",
+      lastActivityAt: "2026-12-04T09:45:00.000Z",
+    },
+    {
+      id: "agent-payments-webhook",
+      title: "Webhook Idempotency Audit",
+      provider: "codex",
+      model: "gpt-5.3-codex",
+      status: "idle",
+      workspaceId: "ws-payments-spike",
+      cwd: "~/Projects/acme-payments/.worktrees/webhooks",
+      updatedAt: "2026-12-04T09:30:00.000Z",
+      lastActivityAt: "2026-12-04T09:30:00.000Z",
+    },
+  ],
+  projects: [
+    {
+      id: "proj-acme-storefront",
+      displayName: "acme-storefront",
+      rootPath: "~/Projects/acme-storefront",
+      kind: "git",
+    },
+    {
+      id: "proj-acme-payments",
+      displayName: "acme-payments",
+      rootPath: "~/Projects/acme-payments",
+      kind: "git",
+    },
+  ],
+  profiles: [
+    {
+      id: "code-review",
+      name: "Code Reviewer",
+      provider: "claude",
+      model: "claude-sonnet-4-5",
+      modeId: "plan",
+      thinkingOptionId: null,
+      notes: "Read-only code review profile",
+    },
+    {
+      id: "implementer",
+      name: "Implementer",
+      provider: "codex",
+      model: "gpt-5.3-codex",
+      modeId: "code",
+      thinkingOptionId: null,
+      notes: "Full edit and test execution profile",
+    },
+  ],
+  providers: [
+    {
+      provider: "claude",
+      label: "Claude",
+      status: "ready",
+      models: [
+        { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5" },
+        { id: "claude-opus-4-1", label: "Claude Opus 4.1" },
+      ],
+      modes: [
+        { id: "code", label: "Code" },
+        { id: "plan", label: "Plan" },
+      ],
+      defaultModeId: "code",
+    },
+    {
+      provider: "codex",
+      label: "Codex",
+      status: "ready",
+      models: [{ id: "gpt-5.3-codex", label: "GPT-5.3 Codex" }],
+      modes: [{ id: "code", label: "Code" }],
+      defaultModeId: "code",
+    },
+  ],
+};
+
+let previewDispatchSeq = 1;
+
+export function notifyPreviewNavigation(message: string) {
+  emitToast("info", message);
+}
+
 export function useRpc(contract: { name: string }) {
   return async (input: Record<string, unknown> = {}) => {
     switch (contract.name) {
@@ -270,6 +414,82 @@ export function useRpc(contract: { name: string }) {
           body: found.body,
         };
       }
+      case "quick_tools.agents.context.list.request":
+        return FICTIONAL_AGENTS_CONTEXT;
+      case "quick_tools.agents.snapshot.get.request": {
+        const targetAgent =
+          FICTIONAL_AGENTS_CONTEXT.agents.find((a) => a.id === input.agentId) ??
+          FICTIONAL_AGENTS_CONTEXT.agents[1];
+        const tier = String(input.tier ?? "compact");
+        const ws = FICTIONAL_AGENTS_CONTEXT.workspaces.find(
+          (w) => w.id === targetAgent.workspaceId,
+        );
+        const text =
+          tier === "ref_only"
+            ? `Agent ${targetAgent.title ?? targetAgent.id} (${targetAgent.id}) in ${ws?.name ?? "workspace"}`
+            : `[User] Verify retry handling and idempotency checks.\n[Assistant] Updated 4 test specs in checkout-flow (${tier} snapshot). All 18 assertions pass.`;
+        return {
+          agent: targetAgent,
+          workspaceName: ws?.name ?? null,
+          tier,
+          text,
+          summary: {
+            turnsIncluded: tier === "ref_only" ? 0 : 4,
+            charCount: text.length,
+            truncated: false,
+            lastAssistantPreview: "Updated 4 test specs in checkout-flow.",
+          },
+        };
+      }
+      case "quick_tools.agents.attachment.search.request": {
+        const query = String(input.query ?? "").toLowerCase();
+        const items = FICTIONAL_AGENTS_CONTEXT.agents
+          .filter((a) => !query || `${a.title ?? ""} ${a.id}`.toLowerCase().includes(query))
+          .map((a) => {
+            const ws = FICTIONAL_AGENTS_CONTEXT.workspaces.find((w) => w.id === a.workspaceId);
+            const wsName = ws?.name ?? a.id.slice(0, 6);
+            const statusTag = a.status === "running" ? "run" : a.status;
+            return {
+              id: a.id,
+              identifier: a.workspaceId === "ws-checkout-flow" ? `★ ${wsName}` : wsName,
+              title: `[${statusTag}] ${a.title ?? a.provider}`,
+              subtitle: `${wsName} · ${a.provider} · ${a.status}`,
+              url: `paseo://agent/${a.id}`,
+              text: `Agent ${a.title ?? a.id} (${a.id})`,
+              resourceType: "agent",
+            };
+          });
+        return { items };
+      }
+      case "quick_tools.agents.message.send.request": {
+        const msg = String(input.message ?? "");
+        const behavior = String(input.activeTurnBehavior ?? "queue");
+        emitToast("info", `Dispatched message (${behavior}) to ${String(input.targetAgentId)}`);
+        return {
+          success: true,
+          targetAgentId: String(input.targetAgentId),
+          deliveredTextLength: msg.length,
+          appliedBehavior: behavior,
+        };
+      }
+      case "quick_tools.agents.dispatch.create.request": {
+        const target =
+          (input.workspaceTarget as { kind?: string; workspaceId?: string; branchName?: string }) ??
+          {};
+        const createdId = `agent-preview-${previewDispatchSeq++}`;
+        const wsId =
+          target.kind === "existing"
+            ? String(target.workspaceId ?? "ws-acme-main")
+            : `ws-wt-${previewDispatchSeq}`;
+        return {
+          success: true,
+          workspaceId: wsId,
+          createdWorkspace: target.kind === "new_worktree",
+          agentId: createdId,
+          title: String(input.title || target.branchName || "Dispatched Agent"),
+          error: null,
+        };
+      }
       default:
         throw new Error(`Unexpected preview RPC: ${contract.name}`);
     }
@@ -321,6 +541,15 @@ const ICON_PATHS: Record<string, string> = {
     '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
   ArrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   Search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  Bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+  RefreshCw:
+    '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  ArrowRightLeft:
+    '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  ChevronRight: '<path d="m9 18 6-6-6-6"/>',
+  Check: '<path d="M20 6 9 17l-5-5"/>',
+  ExternalLink:
+    '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 };
 
 export function Icon({
@@ -448,9 +677,22 @@ Modal.Content = function ModalContent({
   );
 };
 
-export function ScrollView({ style, children }: { style?: unknown; children: React.ReactNode }) {
+export function ScrollView({
+  style,
+  contentContainerStyle,
+  children,
+}: {
+  style?: unknown;
+  contentContainerStyle?: unknown;
+  children: React.ReactNode;
+}) {
   const flat = flattenStyle(style);
-  return <div style={{ ...(flat as React.CSSProperties), overflowY: "auto" }}>{children}</div>;
+  const contentFlat = flattenStyle(contentContainerStyle);
+  return (
+    <div style={{ ...(flat as React.CSSProperties), overflowY: "auto" }}>
+      <div style={contentFlat as React.CSSProperties}>{children}</div>
+    </div>
+  );
 }
 
 export function TextInput({

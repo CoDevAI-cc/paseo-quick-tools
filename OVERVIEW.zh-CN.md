@@ -1,6 +1,6 @@
 # Quick Tools
 
-Quick Tools 为 Paseo 提供一键快捷提示词、斜杠快捷指令、多 Provider Skills 浏览与调用，以及 `Local` / `WT` 工作区自动标签管理。
+Quick Tools 为 Paseo 提供一键快捷提示词、斜杠快捷指令、多 Provider Skills 浏览与调用、跨 Agent 协作（上下文附件、审查、交接与跨工作区派发），以及 `Local` / `WT` 工作区自动标签管理。
 
 ## 核心机制
 
@@ -31,8 +31,17 @@ Quick Tools 为 Paseo 提供一键快捷提示词、斜杠快捷指令、多 Pro
 - 从宿主机作用域设置（`defineSettings`，`id: "quick-tools"`）读取 `autoLabelWorkspaces`、`localLabelColor` 与 `worktreeLabelColor`。
 - 在支持 `setLabel(..., { assigned, color })` 的修改版 Paseo 上同步自定义标签颜色；在标准版 Paseo 上自动忽略扩展参数，使用宿主默认色完成标签创建与绑定。
 
+### 5. 跨 Agent 协作（`Agents` 面板、`Agent` 附件源与斜杠指令）
+
+- 在开启 `enableAgents` 时注册 Composer 原生 `Agent` 附件源（`quick-tools-agents`），优先排序同工作区 Agent 并以紧凑标签（`★ <工作区名>` + `[状态] <标题>`）展示，配合 10s TTL 快照缓存与并发控制加速检索。
+- 注册 `Agents` 协作面板（`quick-tools-agents`）、`⌘K` 命令中心动作及防冲突斜杠指令（`/agents`、`/review-agent`、`/handoff`、`/dispatch`，自动让位于已启用的用户提示词快捷键）：
+  - **Review**：按 `Brief 2K` / `Compact 8K` / `Detailed 20K` 快照或 `Ref Only` 元数据引用审查其他 Agent，支持填入草稿或直接发送。
+  - **Handoff**：支持定向直发（运行中可选 `queue` / `steer` / `interrupt`，在 `>=0.17.3` 旧宿主自动降级能力标志）及智能交接（优先调用 `/paseo-handoff`，未安装时降级为 8 段结构化简报模板），支持附带源上下文与单轮回执防循环约定。
+  - **Dispatch**：支持在已有工作区或从已有 Project 新建 Worktree 工作区中创建 Agent，优先选用宿主 Agent Profile 并支持折叠覆盖 Provider/Model/Mode，在创建 Worktree 前预检可用模型，并在 Worktree 创建成功后若 Agent 启动失败自动切回已有工作区以防重复创建。
+
 ## 已知限制
 
 - 携带 `targetModelId` 的提示词依赖标准版 `useComposers` 返回的 Composer 实例或修改版 Agent Handle `setModel`；若当前宿主环境二者均不可用，插件会弹出错误提示并中止发送，避免误用当前模型发送指令。
 - 宿主侧工作区标签目录配色同步依赖支持 `color` 选项的 Paseo 宿主；标准版 Paseo 以默认目录色创建和分配 `Local` / `WT` 标签。
 - 未定义标准磁盘 Skills 目录的 Provider（如 `glm-acp-agent`、`copilot` 等）仅展示运行中会话通过 `agent.commands()` 上报的 Skills 与 Commands。
+- 缺少 `agentMessageProvenance` 或 `nonAgentMessageQueue` 能力标志的旧版 Paseo 宿主（`>=0.17.3`）在跨 Agent 发信时会自动省略对应扩展参数，同时在正文保留来源上下文与回执指引。

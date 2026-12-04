@@ -1,4 +1,4 @@
-import { defineRpc, defineSettings } from "@getpaseo/plugin";
+import { defineAttachmentSource, defineRpc, defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const QuickPromptTriggerTypeSchema = z.enum(["fixed", "rule", "ephemeral"]);
@@ -287,6 +287,208 @@ export const quickToolsSkillsReadRpc = defineRpc({
   }),
 });
 
+export const AgentSnapshotTierSchema = z.enum(["brief", "compact", "detailed", "ref_only"]);
+export type AgentSnapshotTier = z.infer<typeof AgentSnapshotTierSchema>;
+
+export const AgentTurnBehaviorSchema = z.enum(["queue", "steer", "interrupt"]);
+export type AgentTurnBehavior = z.infer<typeof AgentTurnBehaviorSchema>;
+
+export const AgentDirectoryEntrySchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  provider: z.string(),
+  model: z.string().nullable(),
+  status: z.string(),
+  workspaceId: z.string().nullable(),
+  cwd: z.string(),
+  updatedAt: z.string(),
+  lastActivityAt: z.string().nullable(),
+});
+export type AgentDirectoryEntry = z.infer<typeof AgentDirectoryEntrySchema>;
+
+export const WorkspaceDirectoryEntrySchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  projectDisplayName: z.string(),
+  name: z.string(),
+  title: z.string().nullable(),
+  kind: z.string(),
+  directory: z.string().nullable(),
+  branch: z.string().nullable(),
+  labels: z.array(z.string()),
+  status: z.string(),
+});
+export type WorkspaceDirectoryEntry = z.infer<typeof WorkspaceDirectoryEntrySchema>;
+
+export const ProjectDirectoryEntrySchema = z.object({
+  id: z.string(),
+  displayName: z.string(),
+  rootPath: z.string(),
+  kind: z.string(),
+});
+export type ProjectDirectoryEntry = z.infer<typeof ProjectDirectoryEntrySchema>;
+
+export const AgentProfileEntrySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  provider: z.string(),
+  model: z.string().nullable(),
+  modeId: z.string().nullable(),
+  thinkingOptionId: z.string().nullable(),
+  notes: z.string().nullable(),
+});
+export type AgentProfileEntry = z.infer<typeof AgentProfileEntrySchema>;
+
+export const ProviderSummaryEntrySchema = z.object({
+  provider: z.string(),
+  label: z.string(),
+  status: z.string(),
+  models: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+    }),
+  ),
+  modes: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+    }),
+  ),
+  defaultModeId: z.string().nullable(),
+});
+export type ProviderSummaryEntry = z.infer<typeof ProviderSummaryEntrySchema>;
+
+export const AgentAttachmentItemSchema = z.object({
+  id: z.string(),
+  identifier: z.string(),
+  title: z.string(),
+  subtitle: z.string().optional(),
+  url: z.url(),
+  text: z.string(),
+  resourceType: z.string(),
+});
+export type AgentAttachmentItem = z.infer<typeof AgentAttachmentItemSchema>;
+
+export const quickToolsAgentsContextListRpc = defineRpc({
+  name: "quick_tools.agents.context.list.request",
+  input: z
+    .object({
+      sourceAgentId: z.string().optional(),
+      sourceWorkspaceId: z.string().optional(),
+    })
+    .optional()
+    .default({}),
+  output: z.object({
+    sourceAgentId: z.string().nullable(),
+    sourceWorkspaceId: z.string().nullable(),
+    hasHandoffSkill: z.boolean(),
+    workspaces: z.array(WorkspaceDirectoryEntrySchema),
+    agents: z.array(AgentDirectoryEntrySchema),
+    projects: z.array(ProjectDirectoryEntrySchema),
+    profiles: z.array(AgentProfileEntrySchema),
+    providers: z.array(ProviderSummaryEntrySchema),
+  }),
+});
+
+export const quickToolsAgentsSnapshotGetRpc = defineRpc({
+  name: "quick_tools.agents.snapshot.get.request",
+  input: z.object({
+    agentId: z.string(),
+    tier: AgentSnapshotTierSchema.optional(),
+  }),
+  output: z.object({
+    agent: AgentDirectoryEntrySchema,
+    workspaceName: z.string().nullable(),
+    tier: AgentSnapshotTierSchema,
+    text: z.string(),
+    summary: z.object({
+      turnsIncluded: z.number().int().nonnegative(),
+      charCount: z.number().int().nonnegative(),
+      truncated: z.boolean(),
+      lastAssistantPreview: z.string().nullable(),
+    }),
+  }),
+});
+
+export const quickToolsAgentsAttachmentSearchRpc = defineRpc({
+  name: "quick_tools.agents.attachment.search.request",
+  input: z.object({
+    query: z.string(),
+    workspaceId: z.string().optional(),
+    agentId: z.string().optional(),
+  }),
+  output: z.object({
+    items: z.array(AgentAttachmentItemSchema),
+  }),
+});
+
+export const quickToolsAgentsMessageSendRpc = defineRpc({
+  name: "quick_tools.agents.message.send.request",
+  input: z.object({
+    targetAgentId: z.string(),
+    sourceAgentId: z.string().optional(),
+    message: z.string(),
+    activeTurnBehavior: AgentTurnBehaviorSchema.optional(),
+    includeSourceSnapshot: z.boolean().optional(),
+    sourceSnapshotTier: AgentSnapshotTierSchema.optional(),
+    reportBack: z.boolean().optional(),
+  }),
+  output: z.object({
+    success: z.boolean(),
+    targetAgentId: z.string(),
+    deliveredTextLength: z.number().int().nonnegative(),
+    appliedBehavior: AgentTurnBehaviorSchema.nullable(),
+  }),
+});
+
+export const quickToolsAgentsDispatchCreateRpc = defineRpc({
+  name: "quick_tools.agents.dispatch.create.request",
+  input: z.object({
+    workspaceTarget: z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("existing"),
+        workspaceId: z.string(),
+      }),
+      z.object({
+        kind: z.literal("new_worktree"),
+        projectId: z.string(),
+        branchName: z.string(),
+        baseBranch: z.string().optional(),
+        title: z.string().optional(),
+      }),
+    ]),
+    profileId: z.string().optional(),
+    provider: z.string().optional(),
+    model: z.string().optional(),
+    modeId: z.string().optional(),
+    thinkingOptionId: z.string().optional(),
+    title: z.string().optional(),
+    prompt: z.string(),
+    sourceAgentId: z.string().optional(),
+    includeSourceSnapshot: z.boolean().optional(),
+    sourceSnapshotTier: AgentSnapshotTierSchema.optional(),
+    reportBack: z.boolean().optional(),
+  }),
+  output: z.object({
+    success: z.boolean(),
+    workspaceId: z.string().nullable(),
+    createdWorkspace: z.boolean(),
+    agentId: z.string().nullable(),
+    title: z.string().nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const quickToolsAgentAttachmentSource = defineAttachmentSource({
+  id: "quick-tools-agents",
+  title: "Agent",
+  icon: "Bot",
+  pickerTitle: "Attach Agent Context",
+  searchPlaceholder: "Search agents by title, workspace, or ID",
+  search: quickToolsAgentsAttachmentSearchRpc,
+});
+
 export type QuickPromptsGlobalGetInput = z.infer<typeof quickPromptsGlobalGetRpc.input>;
 export type QuickPromptsGlobalGetOutput = z.infer<typeof quickPromptsGlobalGetRpc.output>;
 export type QuickPromptsGlobalSetInput = z.infer<typeof quickPromptsGlobalSetRpc.input>;
@@ -305,6 +507,30 @@ export type QuickToolsSkillsListInput = z.infer<typeof quickToolsSkillsListRpc.i
 export type QuickToolsSkillsListOutput = z.infer<typeof quickToolsSkillsListRpc.output>;
 export type QuickToolsSkillsReadInput = z.infer<typeof quickToolsSkillsReadRpc.input>;
 export type QuickToolsSkillsReadOutput = z.infer<typeof quickToolsSkillsReadRpc.output>;
+export type QuickToolsAgentsContextListInput = z.infer<typeof quickToolsAgentsContextListRpc.input>;
+export type QuickToolsAgentsContextListOutput = z.infer<
+  typeof quickToolsAgentsContextListRpc.output
+>;
+export type QuickToolsAgentsSnapshotGetInput = z.infer<typeof quickToolsAgentsSnapshotGetRpc.input>;
+export type QuickToolsAgentsSnapshotGetOutput = z.infer<
+  typeof quickToolsAgentsSnapshotGetRpc.output
+>;
+export type QuickToolsAgentsAttachmentSearchInput = z.infer<
+  typeof quickToolsAgentsAttachmentSearchRpc.input
+>;
+export type QuickToolsAgentsAttachmentSearchOutput = z.infer<
+  typeof quickToolsAgentsAttachmentSearchRpc.output
+>;
+export type QuickToolsAgentsMessageSendInput = z.infer<typeof quickToolsAgentsMessageSendRpc.input>;
+export type QuickToolsAgentsMessageSendOutput = z.infer<
+  typeof quickToolsAgentsMessageSendRpc.output
+>;
+export type QuickToolsAgentsDispatchCreateInput = z.infer<
+  typeof quickToolsAgentsDispatchCreateRpc.input
+>;
+export type QuickToolsAgentsDispatchCreateOutput = z.infer<
+  typeof quickToolsAgentsDispatchCreateRpc.output
+>;
 
 export const quickPromptsSettings = defineSettings({
   id: "quick-tools",
@@ -320,5 +546,6 @@ export const quickPromptsSettings = defineSettings({
     ),
     enableSkills: z.boolean().catch(true).default(true),
     showBuiltInCommands: z.boolean().catch(true).default(true),
+    enableAgents: z.boolean().catch(true).default(true),
   }),
 });

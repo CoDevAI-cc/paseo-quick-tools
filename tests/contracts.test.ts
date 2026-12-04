@@ -8,6 +8,11 @@ import {
   quickPromptsWorkspaceLabelsSyncRpc,
   quickToolsSkillsListRpc,
   quickToolsSkillsReadRpc,
+  quickToolsAgentsContextListRpc,
+  quickToolsAgentsSnapshotGetRpc,
+  quickToolsAgentsAttachmentSearchRpc,
+  quickToolsAgentsMessageSendRpc,
+  quickToolsAgentsDispatchCreateRpc,
   DEFAULT_QUICK_PROMPT_ITEMS,
   QuickPromptItemSchema,
   WorkspaceLabelColorSchema,
@@ -24,6 +29,15 @@ describe("quick-tools contracts", () => {
     );
     expect(quickToolsSkillsListRpc.name).toBe("quick_tools.skills.list.request");
     expect(quickToolsSkillsReadRpc.name).toBe("quick_tools.skills.read.request");
+    expect(quickToolsAgentsContextListRpc.name).toBe("quick_tools.agents.context.list.request");
+    expect(quickToolsAgentsSnapshotGetRpc.name).toBe("quick_tools.agents.snapshot.get.request");
+    expect(quickToolsAgentsAttachmentSearchRpc.name).toBe(
+      "quick_tools.agents.attachment.search.request",
+    );
+    expect(quickToolsAgentsMessageSendRpc.name).toBe("quick_tools.agents.message.send.request");
+    expect(quickToolsAgentsDispatchCreateRpc.name).toBe(
+      "quick_tools.agents.dispatch.create.request",
+    );
   });
 
   it("defaults autoLabelWorkspaces, label colors, and skills flags in settings schema", () => {
@@ -34,6 +48,7 @@ describe("quick-tools contracts", () => {
       worktreeLabelColor: "violet",
       enableSkills: true,
       showBuiltInCommands: true,
+      enableAgents: true,
     });
     expect(
       quickPromptsSettings.schema.parse({ aiSuggestions: false, enableSkills: false }),
@@ -44,12 +59,14 @@ describe("quick-tools contracts", () => {
       worktreeLabelColor: "violet",
       enableSkills: false,
       showBuiltInCommands: true,
+      enableAgents: true,
     });
     expect(
       quickPromptsSettings.schema.parse({
         localLabelColor: "emerald",
         worktreeLabelColor: "amber",
         showBuiltInCommands: false,
+        enableAgents: false,
       }),
     ).toEqual({
       aiSuggestions: true,
@@ -58,6 +75,7 @@ describe("quick-tools contracts", () => {
       worktreeLabelColor: "amber",
       enableSkills: true,
       showBuiltInCommands: false,
+      enableAgents: false,
     });
     expect(WorkspaceLabelColorSchema.safeParse("invalid-color").success).toBe(false);
     expect(

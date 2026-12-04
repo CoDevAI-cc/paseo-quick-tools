@@ -1,6 +1,6 @@
 # Quick Tools
 
-Quick Tools provides one-click quick prompts, slash shortcuts, a multi-provider agent skills browser & invoker, and automatic `Local` / `WT` workspace labeling for Paseo.
+Quick Tools provides one-click quick prompts, slash shortcuts, a multi-provider agent skills browser & invoker, cross-agent collaboration (context attachment, review, handoff, and cross-workspace dispatch), and automatic `Local` / `WT` workspace labeling for Paseo.
 
 ## Core Mechanisms
 
@@ -32,8 +32,17 @@ Quick Tools provides one-click quick prompts, slash shortcuts, a multi-provider 
 - Reads `autoLabelWorkspaces`, `localLabelColor`, and `worktreeLabelColor` from host-scoped plugin settings (`defineSettings`, `id: "quick-tools"`).
 - On custom Paseo builds whose `PaseoWorkspaceHandle.setLabel` supports `{ assigned, color }`, passes the configured label color to the host label catalog; on standard Paseo hosts, assigns and unassigns labels using the host's default catalog color.
 
+### 5. Cross-Agent Collaboration (`Agents` Panel, `Agent` Attachment Source, Slash Commands)
+
+- Registers an `Agent` composer attachment source (`quick-tools-agents`) when `enableAgents` is active, ranking same-workspace agents first and returning compact snapshots (`★ <workspace>` + `[status] <title>`) with a 10s TTL snapshot cache.
+- Registers an `Agents` panel (`quick-tools-agents`), `⌘K` Command Center actions, and non-colliding slash commands (`/agents`, `/review-agent`, `/handoff`, `/dispatch`) supporting:
+  - **Review**: Inspect another agent via `Brief 2K` / `Compact 8K` / `Detailed 20K` snapshots or `Ref Only` metadata references, insert into the composer, or send directly.
+  - **Handoff**: Send direct follow-ups (with `queue` / `steer` / `interrupt` active-turn delivery and optional host-capability fallback on `>=0.17.3` hosts) or run smart handoffs via `/paseo-handoff` (or an 8-section structured template fallback), with optional source context and single-turn report-back instructions.
+  - **Dispatch**: Create agents in existing workspaces or branch off new Git worktree workspaces from existing projects using host Agent Profiles and optional provider/model/mode overrides, resolving default selectable models before workspace creation and recovering cleanly if agent startup fails after worktree creation.
+
 ## Known Limitations
 
 - Optional `targetModelId` execution requires either an active composer returned by `useComposers` (standard Paseo) or a host exposing `setModel` on the agent handle; if neither is available, execution stops with an error toast rather than sending under the wrong model.
 - Customizing host workspace label catalog colors via `setLabel(..., { color })` takes effect only on Paseo hosts that support the `color` option; standard Paseo hosts assign labels with default catalog colors.
 - Providers without documented filesystem skill directories (`glm-acp-agent`, `copilot`, etc.) surface only the skills and commands reported by the live session via `agent.commands()`.
+- Older Paseo hosts (`>=0.17.3` lacking `agentMessageProvenance` or `nonAgentMessageQueue`) omit provenance/queue metadata flags when sending cross-agent messages while keeping source context and report-back instructions in the message body.

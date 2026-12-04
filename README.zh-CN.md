@@ -35,6 +35,7 @@
 4. **动态选项提取与规则匹配**：当 Agent 空闲时从最近一条助手回复提取二选一确认（`[y/n]`）或带明确提问锚点的编号/字母选项（自动过滤代码块与总结报告），同时支持关键词、正则、Agent 状态与 Profile 规则触发。
 5. **全局与项目提示词管理**：数据持久化在 `<PASEO_HOME>/plugin-data/quick-tools/`，支持启停、排序、自定义图标与配色徽章、斜杠快捷指令以及带二次确认的重置默认。
 6. **工作区自动打标**：通过 `workspace.create.after` 与同步 RPC 自动为本地工作区打上 `Local` 标签、为 Git Worktree 打上 `WT` 标签。
+7. **跨 Agent 协作（`Agents` 面板与 `Agent` 附件源）**：支持通过 `+ → Agent` 附加其他 Agent 精简快照；在 `Agents` 面板（或 `/agents`、`/review-agent`、`/handoff`、`/dispatch` 与 `⌘K`）中完成同/跨工作区审查、消息传递与智能 Handoff（复用 `/paseo-handoff` 或 8 段模板），以及向已有工作区或新建 Worktree 派发新 Agent。
 
 ## 标准版 Paseo vs 修改版 Paseo 兼容性对照
 
@@ -96,8 +97,9 @@ paseo plugin ls
 ## 入口说明
 
 - **输入框按钮（`Quick Tools`）**：在运行中的 Agent 输入框打开 `Prompts | Skills` 浮窗（右上角 `Open tab` 可展开全屏 Skills 面板）。
-- **Skills 全屏面板与命令中心**：`Skills`（`quick-tools-skills` / `⌘K` 中的 `quick-tools-open-skills`）支持阅读完整 `SKILL.md`、复制路径、带参调用与固定到 Prompts。
-- **插件设置页**：`Settings → Plugins → Quick Tools` — 控制 AI 选项提取、管理快捷提示词、开关 `Enable Skills` / `Show Built-in Commands`、配置工作区自动打标与徽章配色，并手动触发全量标签同步。
+- **Skills 与 Agents 面板 / 命令中心**：`Skills`（`quick-tools-skills`）支持阅读完整 `SKILL.md` 与带参调用；`Agents`（`quick-tools-agents` / `/agents`、`/review-agent`、`/handoff`、`/dispatch` / `⌘K`）提供跨 Agent 审查、Handoff 与工作区派发。
+- **输入框附件源（`+ → Agent`）**：搜索并附带同工作区或其他工作区 Agent 的紧凑对话快照。
+- **插件设置页**：`Settings → Plugins → Quick Tools` — 控制 AI 选项提取、管理快捷提示词、开关 `Enable Skills` / `Show Built-in Commands` / `Enable Cross-Agent Collaboration`、配置工作区自动打标与徽章配色，并手动触发全量标签同步。
 - **命令中心（设置）**：`Configure Quick Tools`（`quick-tools-settings`）可直达插件设置页。
 - **斜杠指令**：配置了 `shortcut` 且已启用的提示词会在 Agent 输入框自动注册 `/<shortcut>`。
 

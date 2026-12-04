@@ -8,10 +8,23 @@ import {
   quickPromptsProjectSetRpc,
   quickPromptsSettings,
   quickPromptsWorkspaceLabelsSyncRpc,
+  quickToolsAgentsAttachmentSearchRpc,
+  quickToolsAgentsContextListRpc,
+  quickToolsAgentsDispatchCreateRpc,
+  quickToolsAgentsMessageSendRpc,
+  quickToolsAgentsSnapshotGetRpc,
   quickToolsSkillsListRpc,
   quickToolsSkillsReadRpc,
   type WorkspaceLabelColor,
 } from "./shared/contracts.js";
+import { AgentSnapshotCache } from "./server/agent-snapshot.js";
+import {
+  createAgentAttachmentSearchHandler,
+  createAgentDispatchCreateHandler,
+  createAgentMessageSendHandler,
+  createAgentsContextListHandler,
+  createAgentSnapshotGetHandler,
+} from "./server/agents-service.js";
 import { QuickPromptsStore } from "./server/quick-prompts-store.js";
 import { createListSkillsHandler, createReadSkillHandler } from "./server/skills-service.js";
 import { syncAllWorkspaces, tagWorkspace } from "./server/workspace-tagger.js";
@@ -25,6 +38,7 @@ interface ResolvedWorkspaceLabelSettings {
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(quickPromptsSettings);
   const store = new QuickPromptsStore();
+  const snapshotCache = new AgentSnapshotCache();
 
   async function readWorkspaceLabelSettings(): Promise<ResolvedWorkspaceLabelSettings> {
     try {
@@ -136,6 +150,14 @@ export default function contribute(server: PluginServerContext) {
 
   server.handle(quickToolsSkillsListRpc, createListSkillsHandler());
   server.handle(quickToolsSkillsReadRpc, createReadSkillHandler());
+  server.handle(quickToolsAgentsContextListRpc, createAgentsContextListHandler());
+  server.handle(quickToolsAgentsSnapshotGetRpc, createAgentSnapshotGetHandler(snapshotCache));
+  server.handle(
+    quickToolsAgentsAttachmentSearchRpc,
+    createAgentAttachmentSearchHandler(snapshotCache),
+  );
+  server.handle(quickToolsAgentsMessageSendRpc, createAgentMessageSendHandler(snapshotCache));
+  server.handle(quickToolsAgentsDispatchCreateRpc, createAgentDispatchCreateHandler(snapshotCache));
 
   const removeWorkspaceCreateHook = server.addHook(
     "workspace.create.after",
