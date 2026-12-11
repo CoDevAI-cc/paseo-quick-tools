@@ -14,6 +14,11 @@ export interface EvaluateQuickPromptsInput {
   disableEphemeral?: boolean;
 }
 
+export interface PartitionedQuickPrompts {
+  fixedItems: QuickPromptItem[];
+  suggestedItems: QuickPromptItem[];
+}
+
 function matchesStatusCondition(
   condition: QuickPromptRuleCondition,
   agentStatus?: QuickPromptAgentStatus | null,
@@ -126,16 +131,49 @@ export function matchesQuickPromptRule(
   return matchesTextCondition(condition, context.lastAssistantText ?? "");
 }
 
-export function evaluateQuickPrompts(input: EvaluateQuickPromptsInput): QuickPromptItem[] {
+/**
+ * Evaluates configured prompts and ephemeral assistant options into separate
+ * `fixedItems` (stable user-ordered shortcuts) and `suggestedItems`
+ * (ephemeral choices + contextually matched rules) so dynamic suggestions never
+ * displace fixed button positions.
+ */
+export function evaluateQuickPromptSections(
+  input: EvaluateQuickPromptsInput,
+): PartitionedQuickPrompts {
   const { items, lastAssistantText, agentStatus, agentProfileId, locale, disableEphemeral } = input;
   const context = { lastAssistantText, agentStatus, agentProfileId };
 
-  const matchedItems = items.filter((item) => matchesQuickPromptRule(item, context));
+  const matchedItems = items
+    .filter((item) => matchesQuickPromptRule(item, context))
+    .slice()
+    .sort((a, b) => a.order - b.order);
 
-  const ephemeralItems =
+  const fixedItems = matchedItems.filter((item) => item.triggerType === "fixed");
+  const suppliedEphemeralItems = matchedItems.filter((item) => item.triggerType === "ephemeral");
+
+  const extractedEphemeralItems =
     !disableEphemeral && agentStatus === "idle" && lastAssistantText
       ? extractEphemeralOptions(lastAssistantText, locale)
+          .slice()
+          .sort((a, b) => a.order - b.order)
       : [];
 
-  return [...ephemeralItems, ...matchedItems].sort((a, b) => a.order - b.order);
+  const ephemeralItems = [...extractedEphemeralItems, ...suppliedEphemeralItems];
+
+  // Suppress generic built-in Proceed rule when ephemeral extractor already
+  // surfaced concrete binary confirmation or numbered choice buttons.
+  const hasEphemeral = ephemeralItems.length > 0;
+  const ruleItems = matchedItems.filter(
+    (item) => item.triggerType === "rule" && !(hasEphemeral && item.id === "builtin-approve"),
+  );
+
+  return {
+    fixedItems,
+    suggestedItems: [...ephemeralItems, ...ruleItems],
+  };
+}
+
+export function evaluateQuickPrompts(input: EvaluateQuickPromptsInput): QuickPromptItem[] {
+  const { fixedItems, suggestedItems } = evaluateQuickPromptSections(input);
+  return [...fixedItems, ...suggestedItems];
 }
