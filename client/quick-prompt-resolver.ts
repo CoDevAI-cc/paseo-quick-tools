@@ -1,4 +1,7 @@
-import { evaluateQuickPrompts } from "./quick-prompt-matcher.js";
+import {
+  evaluateQuickPromptSections,
+  type PartitionedQuickPrompts,
+} from "./quick-prompt-matcher.js";
 import type { QuickPromptItem, QuickPromptAgentStatus } from "../shared/contracts.js";
 
 export interface ResolveEffectiveQuickPromptsInput {
@@ -62,9 +65,9 @@ export function resolveActiveAgentProfileIds(
   return Array.from(matched);
 }
 
-export function resolveEffectiveQuickPrompts(
+export function resolveEffectiveQuickPromptSections(
   input: ResolveEffectiveQuickPromptsInput,
-): QuickPromptItem[] {
+): PartitionedQuickPrompts {
   const disabledSet = new Set(input.disabledGlobalIds ?? []);
 
   // Filter global items: must not be disabled for this project, sorted by their order
@@ -94,7 +97,7 @@ export function resolveEffectiveQuickPrompts(
     ),
   ];
 
-  return evaluateQuickPrompts({
+  return evaluateQuickPromptSections({
     items: combined,
     lastAssistantText: input.lastAssistantText,
     agentStatus: input.agentStatus,
@@ -102,4 +105,11 @@ export function resolveEffectiveQuickPrompts(
     locale: input.locale,
     disableEphemeral: input.disableEphemeral,
   });
+}
+
+export function resolveEffectiveQuickPrompts(
+  input: ResolveEffectiveQuickPromptsInput,
+): QuickPromptItem[] {
+  const { fixedItems, suggestedItems } = resolveEffectiveQuickPromptSections(input);
+  return [...fixedItems, ...suggestedItems];
 }

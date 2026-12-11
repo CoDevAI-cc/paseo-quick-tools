@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { QuickPromptItem } from "../shared/contracts.js";
-import { evaluateQuickPrompts, matchesQuickPromptRule } from "../client/quick-prompt-matcher.js";
+import {
+  evaluateQuickPrompts,
+  evaluateQuickPromptSections,
+  matchesQuickPromptRule,
+} from "../client/quick-prompt-matcher.js";
 import {
   resolveActiveAgentProfileIds,
   resolveEffectiveQuickPrompts,
+  resolveEffectiveQuickPromptSections,
 } from "../client/quick-prompt-resolver.js";
 import { extractEphemeralOptions } from "../client/ephemeral-option-extractor.js";
 
@@ -157,5 +162,74 @@ describe("plugin quick-prompt-matcher & resolver", () => {
       profiles,
     );
     expect(matched).toContain("p1");
+  });
+
+  it("partitions fixed prompts separately so ephemeral and rule items never displace fixed order", () => {
+    const secondFixed: QuickPromptItem = {
+      id: "item-review",
+      label: "Review",
+      content: "Please review.",
+      triggerType: "fixed",
+      enabled: true,
+      createdAt: 5,
+      order: 10,
+    };
+
+    const items: QuickPromptItem[] = [
+      { ...fixedItem, order: 0 },
+      { ...errorRuleItem, order: 1 }, // lower order than secondFixed, but must not interleave
+      secondFixed,
+    ];
+
+    const sections = evaluateQuickPromptSections({
+      items,
+      lastAssistantText:
+        "Error found. Please choose:\n1. **Fix now**: apply patch\n2. **Skip**: leave as-is\nWhich option?",
+      agentStatus: "idle",
+      locale: "en",
+    });
+
+    expect(sections.fixedItems.map(getId)).toEqual(["item-continue", "item-review"]);
+    expect(sections.suggestedItems.map(getId)).toEqual([
+      "ephemeral-opt-1",
+      "ephemeral-opt-2",
+      "item-fix",
+    ]);
+
+    const resolved = resolveEffectiveQuickPromptSections({
+      globalItems: items,
+      lastAssistantText:
+        "Error found. Please choose:\n1. **Fix now**: apply patch\n2. **Skip**: leave as-is\nWhich option?",
+      agentStatus: "idle",
+      locale: "en",
+    });
+    expect(resolved.fixedItems.map(getId)).toEqual(["item-continue", "item-review"]);
+  });
+
+  it("suppresses builtin-approve when ephemeral confirmation or choice options already matched", () => {
+    const builtinApprove: QuickPromptItem = {
+      id: "builtin-approve",
+      label: "Proceed",
+      content: "Confirmed, please proceed with the proposed plan.",
+      triggerType: "rule",
+      ruleCondition: { keywords: ["(y/n)", "proceed?"] },
+      enabled: true,
+      builtIn: true,
+      createdAt: 5,
+      order: 4,
+    };
+
+    const sections = evaluateQuickPromptSections({
+      items: [fixedItem, builtinApprove],
+      lastAssistantText: "Ready to deploy. Proceed? (y/n)",
+      agentStatus: "idle",
+      locale: "en",
+    });
+
+    expect(sections.fixedItems.map(getId)).toEqual(["item-continue"]);
+    expect(sections.suggestedItems.map(getId)).toEqual([
+      "ephemeral-confirm-yes",
+      "ephemeral-confirm-no",
+    ]);
   });
 });

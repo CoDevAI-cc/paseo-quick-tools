@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { useComposers, useSettings } from "@getpaseo/plugin/client";
-import { QuickToolsPopover } from "../client/popover.js";
+import { QuickToolsPopover, clearLastAssistantTextCache } from "../client/popover.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
 import { executeQuickPrompt } from "../client/prompt-executor.js";
 import { clearSkillsCache } from "../client/use-skills.js";
@@ -236,6 +236,8 @@ describe("QuickToolsPopover", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearSkillsCache();
+    clearLastAssistantTextCache();
+    mockTimelineRefetch.mockResolvedValue({ entries: [] });
     vi.mocked(useSettings).mockReturnValue(STABLE_SETTINGS as any);
     vi.mocked(useComposers).mockReturnValue(EMPTY_COMPOSERS as any);
     mockSkillsListRpc.mockResolvedValue(SAMPLE_SKILLS_LIST);
@@ -454,6 +456,115 @@ describe("QuickToolsPopover", () => {
         }),
       );
     });
+  });
+
+  it("renders fixed prompts above separated Suggested section when assistant options are extracted and caches last text", async () => {
+    mockTimelineRefetch.mockResolvedValueOnce({
+      entries: [
+        {
+          item: {
+            type: "assistant_message",
+            text: "Please choose:\n1. **Option Alpha**: first choice\n2. **Option Beta**: second choice\nWhich one?",
+          },
+        },
+      ],
+    });
+
+    const { container, getByTestId, getByText, unmount } = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-cache-test"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={vi.fn()}
+        context="agent"
+      />,
+    );
+
+    await waitFor(() => getByTestId("quick-prompts-fixed-section"));
+    await waitFor(() => getByTestId("quick-prompts-suggested-section"));
+    expect(getByText("Suggested")).toBeDefined();
+    expect(getByTestId("quick-prompt-chip-ephemeral-opt-1")).toBeDefined();
+    expect(getByTestId("quick-prompt-chip-ephemeral-opt-2")).toBeDefined();
+
+    // Fixed section must appear before Suggested section in DOM order
+    const html = (container as unknown as { innerHTML: string }).innerHTML;
+    expect(html.indexOf("quick-prompts-fixed-section")).toBeGreaterThan(-1);
+    expect(html.indexOf("quick-prompts-fixed-section")).toBeLessThan(
+      html.indexOf("quick-prompts-suggested-section"),
+    );
+
+    // Reopening with a pending refetch renders cached suggestions immediately without flicker
+    unmount();
+    mockTimelineRefetch.mockReturnValueOnce(new Promise(() => {}));
+
+    const reopened = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-cache-test"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={vi.fn()}
+        context="agent"
+      />,
+    );
+
+    expect(reopened.getByTestId("quick-prompts-suggested-section")).toBeDefined();
+    expect(reopened.getByTestId("quick-prompt-chip-ephemeral-opt-1")).toBeDefined();
+  });
+
+  it("uses larger touch targets and single-column full-width cards in compact mobile layout", async () => {
+    const compactRender = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-1"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: true, platform: "ios" }}
+        close={vi.fn()}
+        onOpenSettings={vi.fn()}
+        context="agent"
+      />,
+    );
+
+    const compactChip = await waitFor(() => compactRender.getByTestId("quick-prompt-chip-p1"));
+    const compactTab = compactRender.getByTestId("quick-tools-tab-prompts");
+    const compactSettingsBtn = compactRender.getByTestId("quick-tools-settings-trigger");
+
+    const getComputedStyle = (
+      globalThis as unknown as { getComputedStyle: (el: unknown) => Record<string, string> }
+    ).getComputedStyle;
+    const chipStyle = getComputedStyle(compactChip);
+    const tabStyle = getComputedStyle(compactTab);
+    const settingsStyle = getComputedStyle(compactSettingsBtn);
+
+    expect(chipStyle.minHeight).toBe("44px");
+    expect(chipStyle.width).toBe("100%");
+    expect(tabStyle.minHeight).toBe("34px");
+    expect(settingsStyle.width).toBe("34px");
+    expect(settingsStyle.height).toBe("34px");
+
+    compactRender.unmount();
+
+    const desktopRender = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-1"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={vi.fn()}
+        onOpenSettings={vi.fn()}
+        context="agent"
+      />,
+    );
+
+    const desktopChip = await waitFor(() => desktopRender.getByTestId("quick-prompt-chip-p1"));
+    const desktopChipStyle = getComputedStyle(desktopChip);
+    expect(desktopChipStyle.minHeight).toBe("32px");
+    expect(desktopChipStyle.width).toBe("48.8%");
   });
 });
 

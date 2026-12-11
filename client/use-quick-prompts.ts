@@ -9,7 +9,7 @@ import {
   type QuickPromptItem,
   type QuickPromptAgentStatus,
 } from "../shared/contracts.js";
-import { resolveEffectiveQuickPrompts } from "./quick-prompt-resolver.js";
+import { resolveEffectiveQuickPromptSections } from "./quick-prompt-resolver.js";
 
 // Module-level in-memory cache to guarantee 0ms instant mount
 let cachedGlobalItems: QuickPromptItem[] | null = null;
@@ -211,8 +211,8 @@ export function useEffectiveQuickPrompts(input: UseEffectiveQuickPromptsInput) {
   const globalPrompts = useGlobalQuickPrompts();
   const projectPrompts = useProjectQuickPrompts(projectId);
 
-  const effectiveItems = useMemo(() => {
-    return resolveEffectiveQuickPrompts({
+  const { fixedItems, suggestedItems } = useMemo(() => {
+    return resolveEffectiveQuickPromptSections({
       globalItems: globalPrompts.items,
       projectItems: projectId ? projectPrompts.items : null,
       disabledGlobalIds: projectId ? projectPrompts.disabledGlobalIds : null,
@@ -236,8 +236,15 @@ export function useEffectiveQuickPrompts(input: UseEffectiveQuickPromptsInput) {
     disableEphemeral,
   ]);
 
+  const effectiveItems = useMemo(
+    () => [...fixedItems, ...suggestedItems],
+    [fixedItems, suggestedItems],
+  );
+
   return {
     effectiveItems,
+    fixedItems,
+    suggestedItems,
     globalItems: globalPrompts.items,
     projectItems: projectPrompts.items,
     disabledGlobalIds: projectPrompts.disabledGlobalIds,
