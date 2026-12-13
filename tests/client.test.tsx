@@ -447,9 +447,9 @@ describe("Quick Prompts Client Entrypoint", () => {
     const cleanup1 = contribute(clientCollision as PluginClientContext);
     await new Promise((r) => setTimeout(r, 25));
 
-    // Enabled user shortcut "/handoff" (normalized) wins and skips collaboration /handoff; disabled "dispatch" does not block /dispatch
+    // Enabled user shortcut "/handoff" (normalized to "handoff") wins and skips collaboration /handoff; disabled "dispatch" does not block /dispatch
     expect(slashCommands.map((c) => c.name)).toEqual([
-      "/handoff",
+      "handoff",
       "agents",
       "review-agent",
       "dispatch",
@@ -544,5 +544,80 @@ describe("Quick Prompts Client Entrypoint", () => {
     ]);
     expect(disabledSlash.map((c) => c.name)).toEqual(["continue"]);
     cleanup2();
+  });
+
+  it("skips illegal shortcuts instead of throwing when the host validates slash command names", async () => {
+    const slashCommands: PluginClientSlashCommandContribution[] = [];
+
+    const client: Partial<PluginClientContext> = {
+      rpc: vi.fn(async (contract: { name: string }) => {
+        if (contract.name === "settings.quick-tools.read") {
+          return { status: "ready", revision: "rev-1", values: { enableAgents: false } };
+        }
+        if (contract.name === "quick_tools.prompts.global.get.request") {
+          return {
+            items: [
+              { id: "ok", shortcut: "deploy", content: "d", enabled: true },
+              { id: "upper", shortcut: "Analyze", content: "a", enabled: true },
+              { id: "slash", shortcut: "/beta", content: "b", enabled: true },
+              { id: "space", shortcut: "run tests", content: "r", enabled: true },
+            ],
+          };
+        }
+        return {};
+      }) as any,
+      openPanel: vi.fn(),
+      addAttachmentSource: vi.fn(() => () => {}),
+      addAgentPanel: vi.fn(() => () => {}),
+      addSettingsScreen: vi.fn(() => () => {}),
+      addCommandCenterItem: vi.fn(() => () => {}),
+      // Mirror the real host: names must match ^[a-z][a-z0-9-]*$ or registration throws.
+      addSlashCommand: vi.fn((c: PluginClientSlashCommandContribution) => {
+        if (!/^[a-z][a-z0-9-]*$/.test(c.name)) {
+          throw new Error(`Invalid client slash command name: ${c.name}`);
+        }
+        slashCommands.push(c);
+        return () => {
+          const idx = slashCommands.indexOf(c);
+          if (idx !== -1) slashCommands.splice(idx, 1);
+        };
+      }),
+    };
+
+    const cleanup = contribute(client as PluginClientContext);
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(slashCommands.map((c) => c.name)).toEqual(["deploy", "analyze", "beta"]);
+    // Names are normalized before reaching the host so legacy data like "Analyze" or "/beta" keeps working.
+    expect(client.addSlashCommand).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: expect.stringMatching(/[A-Z/]/) }),
+    );
+    // Updating the cache re-registers commands; illegal entries must not throw here either.
+    expect(() => {
+      setCachedGlobalItems([
+        {
+          id: "bad",
+          label: "Bad",
+          shortcut: "Analyze",
+          content: "a",
+          triggerType: "fixed",
+          enabled: true,
+          createdAt: 1,
+          order: 0,
+        },
+        {
+          id: "good",
+          label: "Good",
+          shortcut: "ship",
+          content: "s",
+          triggerType: "fixed",
+          enabled: true,
+          createdAt: 2,
+          order: 1,
+        },
+      ]);
+    }).not.toThrow();
+    expect(slashCommands.map((c) => c.name)).toEqual(["analyze", "ship"]);
+    cleanup();
   });
 });

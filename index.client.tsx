@@ -330,16 +330,19 @@ export default function contribute(client: PluginClientContext) {
     if (typeof client.addSlashCommand !== "function") return;
 
     const usedShortcuts = new Set<string>();
+    // Host addSlashCommand validates names against ^[a-z][a-z0-9-]*$ and throws on
+    // mismatch, which would abort the whole registration pass. Skip illegal shortcuts
+    // instead of letting one bad entry break saving and unregister every command.
+    const validShortcut = /^[a-z][a-z0-9-]*$/;
 
     for (const item of items) {
       if (!item.shortcut || !item.enabled) continue;
-      const normalizedShortcut = item.shortcut.trim().toLowerCase().replace(/^\/+/, "");
-      if (normalizedShortcut) {
-        usedShortcuts.add(normalizedShortcut);
-      }
+      const shortcutName = item.shortcut.trim().toLowerCase().replace(/^\/+/, "");
+      if (!validShortcut.test(shortcutName)) continue;
+      usedShortcuts.add(shortcutName);
       slashCleanups.push(
         client.addSlashCommand({
-          name: item.shortcut,
+          name: shortcutName,
           description: item.content,
           argumentHint: "",
           context: "agent",

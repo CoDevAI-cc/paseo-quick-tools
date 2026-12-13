@@ -315,6 +315,9 @@ describe("useSkillsQuery cache & SkillBrowser / SkillsPanel", () => {
       body: "Step 1: Run tests.\nStep 2: Tag release.",
     });
     mockGlobalSetRpc.mockImplementation(async ({ items }: any) => ({ items, success: true }));
+    // clearAllMocks drops the default resolved value set at module scope; restore it
+    // so the post-failure re-sync in setGlobalItems gets a valid server snapshot.
+    mockGlobalGetRpc.mockResolvedValue({ items: [] });
   });
 
   afterEach(() => {
