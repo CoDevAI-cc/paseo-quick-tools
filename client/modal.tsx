@@ -148,9 +148,15 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       const updated = globalItems.map((item) =>
         item.id === id ? { ...item, enabled: !item.enabled } : item,
       );
-      await onSaveGlobalItems(updated);
+      try {
+        await onSaveGlobalItems(updated);
+      } catch (error) {
+        toast?.error(
+          `切换失败，请重试 / Failed to toggle: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     },
-    [globalItems, onSaveGlobalItems],
+    [globalItems, onSaveGlobalItems, toast],
   );
 
   // Confirm action executor (Reset or Delete)
@@ -212,29 +218,41 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       const [moved] = updated.splice(index, 1);
       updated.splice(targetIndex, 0, moved);
       const reindexed = updated.map((item, idx) => ({ ...item, order: idx }));
-      await onSaveGlobalItems(reindexed);
+      try {
+        await onSaveGlobalItems(reindexed);
+      } catch (error) {
+        toast?.error(
+          `排序失败，请重试 / Failed to reorder: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     },
-    [globalItems, onSaveGlobalItems],
+    [globalItems, onSaveGlobalItems, toast],
   );
 
   // Project toggle
   const handleToggleProjectItem = useCallback(
     async (id: string, isInheritedGlobal: boolean) => {
       if (!onSaveProjectConfig) return;
-      if (isInheritedGlobal) {
-        const isCurrentlyDisabled = disabledGlobalIds.includes(id);
-        const newDisabled = isCurrentlyDisabled
-          ? disabledGlobalIds.filter((dId) => dId !== id)
-          : [...disabledGlobalIds, id];
-        await onSaveProjectConfig({ disabledGlobalIds: newDisabled });
-      } else {
-        const updated = projectItems.map((item) =>
-          item.id === id ? { ...item, enabled: !item.enabled } : item,
+      try {
+        if (isInheritedGlobal) {
+          const isCurrentlyDisabled = disabledGlobalIds.includes(id);
+          const newDisabled = isCurrentlyDisabled
+            ? disabledGlobalIds.filter((dId) => dId !== id)
+            : [...disabledGlobalIds, id];
+          await onSaveProjectConfig({ disabledGlobalIds: newDisabled });
+        } else {
+          const updated = projectItems.map((item) =>
+            item.id === id ? { ...item, enabled: !item.enabled } : item,
+          );
+          await onSaveProjectConfig({ items: updated });
+        }
+      } catch (error) {
+        toast?.error(
+          `切换失败，请重试 / Failed to toggle: ${error instanceof Error ? error.message : String(error)}`,
         );
-        await onSaveProjectConfig({ items: updated });
       }
     },
-    [disabledGlobalIds, onSaveProjectConfig, projectItems],
+    [disabledGlobalIds, onSaveProjectConfig, projectItems, toast],
   );
 
   const handleSwitchTab = useCallback((tab: ScopeTab) => {
@@ -252,6 +270,12 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       setError("Content is required / 内容不能为空");
       return;
     }
+    if (form.shortcut.trim() && !/^[a-z][a-z0-9-]*$/i.test(form.shortcut.trim())) {
+      setError(
+        "快捷指令仅支持字母开头的小写字母、数字与连字符 / Shortcut must match [a-z][a-z0-9-]*",
+      );
+      return;
+    }
 
     const keywords = form.keywords
       .split(/[,，]/)
@@ -267,7 +291,7 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       id: editingItem?.id ?? `qp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       label: form.label.trim(),
       content: form.content.trim(),
-      shortcut: form.shortcut.trim() || undefined,
+      shortcut: form.shortcut.trim().toLowerCase() || undefined,
       icon: form.icon.trim() || undefined,
       color: form.color,
       triggerType: form.triggerType,
@@ -292,7 +316,14 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       } else {
         updated = [...globalItems, itemToSave];
       }
-      await onSaveGlobalItems(updated);
+      try {
+        await onSaveGlobalItems(updated);
+      } catch (error) {
+        setError(
+          `保存失败，请重试 / Failed to save: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return;
+      }
     } else if (onSaveProjectConfig) {
       let updated: QuickPromptItem[];
       if (viewMode === "edit" && editingItem) {
@@ -300,7 +331,17 @@ export const QuickPromptsModal = memo(function QuickPromptsModal({
       } else {
         updated = [...projectItems, itemToSave];
       }
-      await onSaveProjectConfig({ items: updated });
+      try {
+        await onSaveProjectConfig({ items: updated });
+      } catch (error) {
+        setError(
+          `保存失败，请重试 / Failed to save: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return;
+      }
+    } else {
+      setError("项目配置保存不可用 / Project config saving unavailable");
+      return;
     }
 
     setViewMode("list");

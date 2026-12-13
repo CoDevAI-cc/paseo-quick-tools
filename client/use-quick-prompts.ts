@@ -21,8 +21,15 @@ const cachedProjectConfigs = new Map<
 
 export function setCachedGlobalItems(items: QuickPromptItem[]) {
   cachedGlobalItems = items;
+  // A failing subscriber (e.g. a host API rejecting a contribution) must never
+  // abort the notification loop or surface as a save failure: the data itself
+  // is already committed at this point.
   for (const listener of globalItemSubscribers) {
-    listener(items);
+    try {
+      listener(items);
+    } catch (error) {
+      console.error("[QuickTools] Global quick prompts subscriber failed:", error);
+    }
   }
 }
 
@@ -40,6 +47,41 @@ export function setCachedProjectConfig(
   config: { items: QuickPromptItem[]; disabledGlobalIds: string[]; order?: string[] },
 ) {
   cachedProjectConfigs.set(projectId, config);
+}
+
+/**
+ * After a failed global write, adopt a fresh server snapshot only when it still
+ * contains the attempted write (the commit survived but the response was lost).
+ * Otherwise restore `fallback` — the server may predate the write and rolling
+ * forward to stale data would silently discard the user's last known state.
+ */
+async function reconcileAfterFailedWrite({
+  fetchSnapshot,
+  attempted,
+  fallback,
+}: {
+  fetchSnapshot: () => Promise<{ items: QuickPromptItem[] }>;
+  attempted: QuickPromptItem[];
+  fallback: QuickPromptItem[];
+}): Promise<void> {
+  try {
+    const snapshot = await fetchSnapshot();
+    const attemptedIds = new Set(attempted.map((item) => item.id));
+    const containsWrite =
+      attemptedIds.size > 0 &&
+      snapshot.items.some((item) => {
+        if (!attemptedIds.has(item.id)) return false;
+        const expected = attempted.find((candidate) => candidate.id === item.id);
+        return expected !== undefined && expected.content === item.content;
+      });
+    if (containsWrite) {
+      setCachedGlobalItems(snapshot.items);
+      return;
+    }
+  } catch (error) {
+    console.warn("[QuickTools] Failed to re-sync quick prompts after a failed save:", error);
+  }
+  setCachedGlobalItems(fallback);
 }
 
 export function useGlobalQuickPrompts() {
@@ -86,11 +128,19 @@ export function useGlobalQuickPrompts() {
         const res = await setGlobalRpc({ items: newItems });
         setCachedGlobalItems(res.items);
       } catch (error) {
-        setCachedGlobalItems(previous);
+        // The write may have been committed even though the RPC failed (e.g. the
+        // response was lost), so prefer a server snapshot that still contains this
+        // write; otherwise fall back to the pre-write state instead of clobbering
+        // the UI with stale data.
+        await reconcileAfterFailedWrite({
+          fetchSnapshot: () => getGlobalRpc({}),
+          attempted: newItems,
+          fallback: previous,
+        });
         throw error;
       }
     },
-    [setGlobalRpc],
+    [getGlobalRpc, setGlobalRpc],
   );
 
   const resetToDefaults = useCallback(async () => {
@@ -101,10 +151,14 @@ export function useGlobalQuickPrompts() {
       const res = await setGlobalRpc({ items: defaults });
       setCachedGlobalItems(res.items);
     } catch (error) {
-      setCachedGlobalItems(previous);
+      await reconcileAfterFailedWrite({
+        fetchSnapshot: () => getGlobalRpc({}),
+        attempted: defaults,
+        fallback: previous,
+      });
       throw error;
     }
-  }, [setGlobalRpc]);
+  }, [getGlobalRpc, setGlobalRpc]);
 
   return {
     items,

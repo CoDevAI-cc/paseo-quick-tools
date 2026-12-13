@@ -151,6 +151,8 @@ describe("QuickPromptsModal Confirmation & Feedback", () => {
 });
 
 describe("QuickPromptsModal icon and color customization", () => {
+  afterEach(cleanup);
+
   it("saves custom icon and color when creating a prompt", async () => {
     const onSaveGlobalItems = vi.fn().mockResolvedValue(undefined);
     const onResetGlobalDefaults = vi.fn().mockResolvedValue(undefined);
@@ -241,5 +243,118 @@ describe("QuickPromptsModal icon and color customization", () => {
     const savedItems = onSaveGlobalItems.mock.calls[0][0];
     expect(savedItems[0].color).toBe("amber");
     expect(savedItems[0].icon).toBe("Bug");
+  });
+
+  it("shows an error and keeps the form open when saving fails", async () => {
+    const onSaveGlobalItems = vi.fn().mockRejectedValue(new Error("disk full"));
+    const onResetGlobalDefaults = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <QuickPromptsModal
+        visible={true}
+        onClose={vi.fn()}
+        globalItems={[]}
+        onSaveGlobalItems={onSaveGlobalItems}
+        onResetGlobalDefaults={onResetGlobalDefaults}
+      />,
+    );
+
+    fireEvent.click(screen.getByText(/新增提示词/));
+    fireEvent.change(screen.getByPlaceholderText(/e.g. Continue/), {
+      target: { value: "Failing Prompt" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Enter full prompt content/), {
+      target: { value: "This save will fail" },
+    });
+    fireEvent.click(screen.getByText(/保存 \/ Save/));
+
+    await waitFor(() => {
+      expect(onSaveGlobalItems).toHaveBeenCalledTimes(1);
+    });
+    // The user must see the failure instead of a silently unresponsive button.
+    expect(screen.getByText(/保存失败/)).toBeDefined();
+    // Form stays open so the entered content is not lost.
+    expect(screen.getByText(/保存 \/ Save/)).toBeDefined();
+  });
+
+  it("surfaces toggle failures instead of silently doing nothing", async () => {
+    const onSaveGlobalItems = vi.fn().mockRejectedValue(new Error("network down"));
+    const onResetGlobalDefaults = vi.fn().mockResolvedValue(undefined);
+    const existing: QuickPromptItem[] = [
+      {
+        id: "item-toggle",
+        label: "Toggle Me",
+        content: "content",
+        triggerType: "fixed",
+        enabled: true,
+        createdAt: 1,
+        order: 0,
+      },
+    ];
+
+    render(
+      <QuickPromptsModal
+        visible={true}
+        onClose={vi.fn()}
+        globalItems={existing}
+        onSaveGlobalItems={onSaveGlobalItems}
+        onResetGlobalDefaults={onResetGlobalDefaults}
+      />,
+    );
+
+    const toggle = screen.getByRole("switch");
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(onSaveGlobalItems).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining("切换失败"));
+    });
+  });
+
+  it("surfaces reorder failures instead of silently doing nothing", async () => {
+    const onSaveGlobalItems = vi.fn().mockRejectedValue(new Error("network down"));
+    const onResetGlobalDefaults = vi.fn().mockResolvedValue(undefined);
+    const existing: QuickPromptItem[] = [
+      {
+        id: "item-a",
+        label: "A",
+        content: "a",
+        triggerType: "fixed",
+        enabled: true,
+        createdAt: 1,
+        order: 0,
+      },
+      {
+        id: "item-b",
+        label: "B",
+        content: "b",
+        triggerType: "fixed",
+        enabled: true,
+        createdAt: 2,
+        order: 1,
+      },
+    ];
+
+    render(
+      <QuickPromptsModal
+        visible={true}
+        onClose={vi.fn()}
+        globalItems={existing}
+        onSaveGlobalItems={onSaveGlobalItems}
+        onResetGlobalDefaults={onResetGlobalDefaults}
+      />,
+    );
+
+    const upButtons = screen.getAllByText("↑");
+    fireEvent.click(upButtons[1]);
+
+    await waitFor(() => {
+      expect(onSaveGlobalItems).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining("排序失败"));
+    });
   });
 });
