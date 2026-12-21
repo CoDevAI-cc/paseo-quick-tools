@@ -300,7 +300,7 @@ export default function contribute(client: PluginClientContext) {
     }
 
     if (hasAgentsPanel && typeof client.addCommandCenterItem === "function") {
-      for (const spec of COLLABORATION_COMMANDS) {
+      COLLABORATION_COMMANDS.forEach((spec) => {
         agentCleanups.push(
           client.addCommandCenterItem({
             id: spec.id,
@@ -316,7 +316,7 @@ export default function contribute(client: PluginClientContext) {
             },
           }),
         );
-      }
+      });
     }
   }
 
@@ -335,10 +335,10 @@ export default function contribute(client: PluginClientContext) {
     // instead of letting one bad entry break saving and unregister every command.
     const validShortcut = /^[a-z][a-z0-9-]*$/;
 
-    for (const item of items) {
-      if (!item.shortcut || !item.enabled) continue;
+    items.forEach((item) => {
+      if (!item.shortcut || !item.enabled) return;
       const shortcutName = item.shortcut.trim().toLowerCase().replace(/^\/+/, "");
-      if (!validShortcut.test(shortcutName)) continue;
+      if (!validShortcut.test(shortcutName)) return;
       usedShortcuts.add(shortcutName);
       slashCleanups.push(
         client.addSlashCommand({
@@ -354,12 +354,12 @@ export default function contribute(client: PluginClientContext) {
           },
         }),
       );
-    }
+    });
 
     if (!enableAgents) return;
 
-    for (const spec of COLLABORATION_COMMANDS) {
-      if (usedShortcuts.has(spec.commandName)) continue;
+    COLLABORATION_COMMANDS.forEach((spec) => {
+      if (usedShortcuts.has(spec.commandName)) return;
       slashCleanups.push(
         client.addSlashCommand({
           name: spec.commandName,
@@ -376,7 +376,7 @@ export default function contribute(client: PluginClientContext) {
           },
         }),
       );
-    }
+    });
   }
 
   let currentEnableAgents = true;

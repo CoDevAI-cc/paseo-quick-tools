@@ -620,4 +620,139 @@ describe("Quick Prompts Client Entrypoint", () => {
     expect(slashCommands.map((c) => c.name)).toEqual(["analyze", "ship"]);
     cleanup();
   });
+
+  it("binds each slash command and command center handler to its own item rather than the final loop entry", async () => {
+    const commandCenterItems: PluginCommandCenterItemContribution[] = [];
+    const slashCommands: PluginClientSlashCommandContribution[] = [];
+    const openPanel = vi.fn();
+
+    const client: Partial<PluginClientContext> = {
+      rpc: vi.fn(async (contract: { name: string }) => {
+        if (contract.name === "settings.quick-tools.read") {
+          return { status: "ready", revision: "rev-1", values: { enableAgents: true } };
+        }
+        if (contract.name === "quick_tools.prompts.global.get.request") {
+          return {
+            items: [
+              { shortcut: "/alpha", content: "First prompt", enabled: true },
+              { shortcut: "/beta", content: "Second prompt", enabled: true },
+            ],
+          };
+        }
+        return {};
+      }) as any,
+      openPanel,
+      addAttachmentSource: vi.fn(() => () => {}),
+      addAgentPanel: vi.fn(() => () => {}),
+      addSettingsScreen: vi.fn(() => () => {}),
+      addCommandCenterItem: vi.fn((contribution: PluginCommandCenterItemContribution) => {
+        commandCenterItems.push(contribution);
+        return () => {
+          const idx = commandCenterItems.indexOf(contribution);
+          if (idx !== -1) commandCenterItems.splice(idx, 1);
+        };
+      }),
+      addSlashCommand: vi.fn((contribution: PluginClientSlashCommandContribution) => {
+        slashCommands.push(contribution);
+        return () => {
+          const idx = slashCommands.indexOf(contribution);
+          if (idx !== -1) slashCommands.splice(idx, 1);
+        };
+      }),
+    };
+
+    const cleanup = contribute(client as PluginClientContext);
+    try {
+      await new Promise((r) => setTimeout(r, 25));
+
+      expect(slashCommands.map((c) => c.name)).toEqual([
+        "alpha",
+        "beta",
+        "agents",
+        "review-agent",
+        "handoff",
+        "dispatch",
+      ]);
+
+      const alphaSlash = slashCommands.find((c) => c.name === "alpha");
+      const betaSlash = slashCommands.find((c) => c.name === "beta");
+      expect(alphaSlash?.context).toBe("agent");
+      expect(betaSlash?.context).toBe("agent");
+
+      const send = vi.fn().mockResolvedValue(undefined);
+      const ref = vi.fn(() => ({ send }));
+
+      if (alphaSlash?.context === "agent") {
+        await alphaSlash.onSubmit({
+          agent: { id: "agent-1" },
+          args: "",
+          paseo: { agents: { ref } },
+        } as any);
+        expect(ref).toHaveBeenCalledWith("agent-1");
+        expect(send).toHaveBeenNthCalledWith(1, "First prompt");
+
+        await alphaSlash.onSubmit({
+          agent: { id: "agent-1" },
+          args: "  extra details ",
+          paseo: { agents: { ref } },
+        } as any);
+        expect(send).toHaveBeenNthCalledWith(2, "First prompt\nextra details");
+      }
+
+      if (betaSlash?.context === "agent") {
+        await betaSlash.onSubmit({
+          agent: { id: "agent-1" },
+          args: "",
+          paseo: { agents: { ref } },
+        } as any);
+        expect(send).toHaveBeenNthCalledWith(3, "Second prompt");
+      }
+
+      const agentsHubCmd = commandCenterItems.find((c) => c.id === "quick-tools-agents-hub");
+      const reviewAgentCmd = commandCenterItems.find((c) => c.id === "quick-tools-review-agent");
+      expect(agentsHubCmd?.context).toBe("agent");
+      expect(reviewAgentCmd?.context).toBe("agent");
+
+      if (agentsHubCmd?.context === "agent") {
+        void agentsHubCmd.onSelect({ agent: { id: "agent-1" }, openPanel } as any);
+        expect(consumePendingAgentsPanelIntent("agent-1")).toEqual({ mode: undefined });
+      }
+
+      if (reviewAgentCmd?.context === "agent") {
+        void reviewAgentCmd.onSelect({ agent: { id: "agent-1" }, openPanel } as any);
+        expect(consumePendingAgentsPanelIntent("agent-1")).toEqual({ mode: "review" });
+      }
+
+      const agentsSlash = slashCommands.find((c) => c.name === "agents");
+      const reviewSlash = slashCommands.find((c) => c.name === "review-agent");
+      expect(agentsSlash?.context).toBe("agent");
+      expect(reviewSlash?.context).toBe("agent");
+
+      if (agentsSlash?.context === "agent") {
+        void agentsSlash.onSubmit({
+          agent: { id: "agent-1" },
+          args: "hub query",
+          openPanel,
+        } as any);
+        expect(consumePendingAgentsPanelIntent("agent-1")).toEqual({
+          mode: undefined,
+          query: "hub query",
+        });
+      }
+
+      if (reviewSlash?.context === "agent") {
+        void reviewSlash.onSubmit({
+          agent: { id: "agent-1" },
+          args: "review query",
+          openPanel,
+        } as any);
+        expect(consumePendingAgentsPanelIntent("agent-1")).toEqual({
+          mode: "review",
+          query: "review query",
+        });
+      }
+    } finally {
+      cleanup();
+    }
+  });
 });
