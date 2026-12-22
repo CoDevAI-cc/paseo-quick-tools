@@ -55,7 +55,7 @@ jobs:
           REGISTRY_PR_TOKEN: ${{ secrets.REGISTRY_PR_TOKEN }}
         run: |
           if [ -n "${REGISTRY_PR_TOKEN//[[:space:]]/}" ]; then
-            npm run registry:sync -- --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+            npm run registry:sync -- --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" || echo "::warning::Failed to sync Paseo Registry bump PR for ${GITHUB_REF_NAME}. Run 'npm run registry:sync -- --tag ${GITHUB_REF_NAME}' locally (RELEASING.md §5)."
           else
             echo "::warning::REGISTRY_PR_TOKEN is not configured; run 'npm run registry:sync -- --tag ${GITHUB_REF_NAME}' locally to submit the getpaseo/plugins bump PR (RELEASING.md §5)."
           fi

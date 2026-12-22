@@ -17,7 +17,7 @@ git push origin main v0.1.0
 ```
 
 - **Tag 一致性校验**：推送 `v*` Tag 会自动触发 [`.github/workflows/release.yml`](./.github/workflows/release.yml)，校验 Tag 格式符合 `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$` 且 `tag === "v" + package.json.version`，通过全量校验后生成 GitHub Release 并附带 `.tgz` 分发包。
-- **注册表同步（git 源插件）**：Paseo Registry 对 git 源插件只记录审核通过时的 commit 快照（`artifact.commit`），`getpaseo/plugins` 的 `bump.yml` 仅自动检测 npm 源。为实现发版自动同步，本仓库提供 `npm run registry:sync`（`scripts/sync-paseo-registry.mjs`）：当仓库 Secrets 中配置了具备 fork 与 PR 权限的 `REGISTRY_PR_TOKEN` 时，`release.yml` 会在发版后自动向 `getpaseo/plugins` 提交更新 `plugins/codevai-cc/quick-tools.json` 的 Bump PR；无论是否配置 Token，`release.yml` 均会执行必检 `npm run registry:check`（pin 滞后退出码为 `2` 时输出 warning，其余错误直接阻断，详见 §5）。
+- **注册表同步（git 源插件）**：Paseo Registry 对 git 源插件只记录审核通过时的 commit 快照（`artifact.commit`），`getpaseo/plugins` 的 `bump.yml` 仅自动检测 npm 源。为实现发版自动同步，本仓库提供 `npm run registry:sync`（`scripts/sync-paseo-registry.mjs`）：当仓库 Secrets 中配置了具备 fork 与 PR 权限的 `REGISTRY_PR_TOKEN` 时，`release.yml` 会在发版后自动向 `getpaseo/plugins` 提交更新 `plugins/codevai-cc/quick-tools.json` 的 Bump PR；若 `release.yml` 中 `registry:sync` 失败，工作流会输出包含本地补跑命令（`npm run registry:sync -- --tag <tag>`）的 `::warning::`，不会把已发布的 GitHub Release 标为失败。无论是否配置 Token 或 `registry:sync` 是否成功，`release.yml` 均会执行必检 `npm run registry:check`（pin 滞后退出码 `EXIT_PIN_LAG = 2` 时输出 warning，其余非零错误直接阻断，详见 §5）。
 
 ## 2. Paseo 兼容性与 Schema 演进规则
 
