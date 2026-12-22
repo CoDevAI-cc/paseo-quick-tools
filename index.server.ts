@@ -36,6 +36,8 @@ interface ResolvedWorkspaceLabelSettings {
 }
 
 export default function contribute(server: PluginServerContext) {
+  const hostServicePaseo =
+    (server as { readonly paseo?: PluginHandlerContext["paseo"] }).paseo ?? null;
   const settings = server.registerSettings(quickPromptsSettings);
   const store = new QuickPromptsStore();
   const snapshotCache = new AgentSnapshotCache();
@@ -140,7 +142,7 @@ export default function contribute(server: PluginServerContext) {
   });
 
   server.handle(quickPromptsWorkspaceLabelsSyncRpc, async (input, { paseo }) => {
-    return runWorkspaceLabelSync(paseo.workspaces, {
+    return runWorkspaceLabelSync((hostServicePaseo ?? paseo).workspaces, {
       force: Boolean(input.force),
       syncColor: Boolean(input.syncColor),
       localLabelColor: input.localLabelColor,
