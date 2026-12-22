@@ -1,5 +1,6 @@
-import { defineAttachmentSource, defineRpc, defineSettings } from "@getpaseo/plugin";
+import { defineAttachmentSource, defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
+import { definePermittedRpc } from "./rpc-permissions.js";
 
 export const QuickPromptTriggerTypeSchema = z.enum(["fixed", "rule", "ephemeral"]);
 export type QuickPromptTriggerType = z.infer<typeof QuickPromptTriggerTypeSchema>;
@@ -157,16 +158,18 @@ export const DEFAULT_QUICK_PROMPT_ITEMS: readonly QuickPromptItem[] = [
   },
 ];
 
-export const quickPromptsGlobalGetRpc = defineRpc({
+export const quickPromptsGlobalGetRpc = definePermittedRpc({
   name: "quick_tools.prompts.global.get.request",
+  permissions: ["daemon.read", "workspace.read"],
   input: z.object({}).optional().default({}),
   output: z.object({
     items: z.array(QuickPromptItemSchema),
   }),
 });
 
-export const quickPromptsGlobalSetRpc = defineRpc({
+export const quickPromptsGlobalSetRpc = definePermittedRpc({
   name: "quick_tools.prompts.global.set.request",
+  permissions: ["daemon.manage"],
   input: z.object({
     items: z.array(QuickPromptItemSchema),
   }),
@@ -176,8 +179,9 @@ export const quickPromptsGlobalSetRpc = defineRpc({
   }),
 });
 
-export const quickPromptsProjectGetRpc = defineRpc({
+export const quickPromptsProjectGetRpc = definePermittedRpc({
   name: "quick_tools.prompts.project.get.request",
+  permissions: ["workspace.read"],
   input: z.object({
     projectId: z.string(),
   }),
@@ -189,8 +193,9 @@ export const quickPromptsProjectGetRpc = defineRpc({
   }),
 });
 
-export const quickPromptsProjectSetRpc = defineRpc({
+export const quickPromptsProjectSetRpc = definePermittedRpc({
   name: "quick_tools.prompts.project.set.request",
+  permissions: ["workspace.write"],
   input: z.object({
     projectId: z.string(),
     items: z.array(QuickPromptItemSchema).optional(),
@@ -206,8 +211,9 @@ export const quickPromptsProjectSetRpc = defineRpc({
   }),
 });
 
-export const quickPromptsWorkspaceLabelsSyncRpc = defineRpc({
+export const quickPromptsWorkspaceLabelsSyncRpc = definePermittedRpc({
   name: "quick_tools.workspace_labels.sync.request",
+  permissions: ["workspace.write"],
   input: z
     .object({
       force: z.boolean().optional(),
@@ -259,8 +265,9 @@ export const ReportedSkillsSchema = z.object({
 });
 export type ReportedSkills = z.infer<typeof ReportedSkillsSchema>;
 
-export const quickToolsSkillsListRpc = defineRpc({
+export const quickToolsSkillsListRpc = definePermittedRpc({
   name: "quick_tools.skills.list.request",
+  permissions: ["workspace.read"],
   input: z.object({
     agentId: z.string(),
   }),
@@ -273,8 +280,9 @@ export const quickToolsSkillsListRpc = defineRpc({
   }),
 });
 
-export const quickToolsSkillsReadRpc = defineRpc({
+export const quickToolsSkillsReadRpc = definePermittedRpc({
   name: "quick_tools.skills.read.request",
+  permissions: ["workspace.read"],
   input: z.object({
     agentId: z.string(),
     skillId: z.string(),
@@ -370,8 +378,9 @@ export const AgentAttachmentItemSchema = z.object({
 });
 export type AgentAttachmentItem = z.infer<typeof AgentAttachmentItemSchema>;
 
-export const quickToolsAgentsContextListRpc = defineRpc({
+export const quickToolsAgentsContextListRpc = definePermittedRpc({
   name: "quick_tools.agents.context.list.request",
+  permissions: ["workspace.read"],
   input: z
     .object({
       sourceAgentId: z.string().optional(),
@@ -391,8 +400,9 @@ export const quickToolsAgentsContextListRpc = defineRpc({
   }),
 });
 
-export const quickToolsAgentsSnapshotGetRpc = defineRpc({
+export const quickToolsAgentsSnapshotGetRpc = definePermittedRpc({
   name: "quick_tools.agents.snapshot.get.request",
+  permissions: ["workspace.read"],
   input: z.object({
     agentId: z.string(),
     tier: AgentSnapshotTierSchema.optional(),
@@ -411,8 +421,9 @@ export const quickToolsAgentsSnapshotGetRpc = defineRpc({
   }),
 });
 
-export const quickToolsAgentsAttachmentSearchRpc = defineRpc({
+export const quickToolsAgentsAttachmentSearchRpc = definePermittedRpc({
   name: "quick_tools.agents.attachment.search.request",
+  permissions: ["workspace.read"],
   input: z.object({
     query: z.string(),
     workspaceId: z.string().optional(),
@@ -423,8 +434,9 @@ export const quickToolsAgentsAttachmentSearchRpc = defineRpc({
   }),
 });
 
-export const quickToolsAgentsMessageSendRpc = defineRpc({
+export const quickToolsAgentsMessageSendRpc = definePermittedRpc({
   name: "quick_tools.agents.message.send.request",
+  permissions: ["workspace.write"],
   input: z.object({
     targetAgentId: z.string(),
     sourceAgentId: z.string().optional(),
@@ -442,8 +454,9 @@ export const quickToolsAgentsMessageSendRpc = defineRpc({
   }),
 });
 
-export const quickToolsAgentsDispatchCreateRpc = defineRpc({
+export const quickToolsAgentsDispatchCreateRpc = definePermittedRpc({
   name: "quick_tools.agents.dispatch.create.request",
+  permissions: ["workspace.write"],
   input: z.object({
     workspaceTarget: z.discriminatedUnion("kind", [
       z.object({
