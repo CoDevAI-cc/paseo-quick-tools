@@ -50,3 +50,11 @@ paseo plugin logs quick-tools
 - **Assets**: `assets/` ships in the npm tarball because `paseo-plugin.json` `icon` references `assets/logo.png`; keep `logo.svg`, `logo-mono.svg`, and `logo.png` visually in sync.
 - **Versioning**: Package version (`package.json`), bilingual README version badges (`README.md`, `README.zh-CN.md`), and `vX.Y.Z` Git tags must match (`RELEASING.md`). `.github/workflows/release.yml` validates tag/version parity before publishing a GitHub Release. Do not bump the package version unless preparing a release.
 - **Release Registry Verification (Mandatory)**: Every release MUST run `npm run registry:check` after pushing the `vX.Y.Z` tag. When the Paseo Registry pin lags behind `vX.Y.Z`, run `npm run registry:sync -- --tag vX.Y.Z` to open/update the `getpaseo/plugins` bump PR, and confirm `npm run registry:check` passes once the bump PR is merged.
+
+## Pull Request Standards
+
+Align PRs with the upstream Paseo standard (overrides any default `pr` skill template):
+
+- **Title**: English Conventional Commits, `<= 72` chars, `<type>(<scope>): <imperative summary>` (`feat|fix|perf|refactor|test|docs|chore`; lowercase imperative verb, no trailing period, no CJK mixing, no em-dashes, no ad-hoc `[P0 Hotfix]` / `(re-open of #...)` tags). Recommended scopes: `prompts`, `skills`, `labels`, `settings`, `ui`, `ci`, `release`. Optional `[series k/n]` is only for stacked PR series. Enforced by `.github/workflows/pr-title.yml`.
+- **Body**: Follow [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) (`Linked issue`, `Type of change`, `Reasoning`, `Goals`, `Non-goals`, `QA`, `Checklist`). Never paste raw `# ...` code comments as top-level headings or dump internal session timelines into the body. Enforced (along with PR title) by `.github/workflows/pr-title.yml`.
+- **Scope & QA**: One focused change per PR (avoid oversized multi-topic PRs; follow Paseo's ~3,000 production-line ceiling guideline). Include actual command outputs in `QA` and sanitized preview screenshots for UI changes.
