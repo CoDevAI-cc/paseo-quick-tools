@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { usePaseo, type PluginComposer, type PluginHostProps } from "@getpaseo/plugin/client";
 import { Icon, ScrollView, TextInput, copyText, useToast } from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -85,6 +85,8 @@ export const SkillBrowser = memo(function SkillBrowser({
   const paseo = usePaseo();
   const toast = useToast();
   const isCompact = frame === "screen" || Boolean(layout?.compact);
+  const { height: viewportHeight } = useWindowDimensions();
+  const popoverScrollMaxHeight = isCompact ? Math.max(240, Math.round(viewportHeight * 0.7)) : 380;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selected, setSelected] = useState<SelectedSkillTarget | null>(null);
@@ -228,6 +230,8 @@ export const SkillBrowser = memo(function SkillBrowser({
       StyleSheet.create({
         root: {
           flex: frame === "screen" ? 1 : undefined,
+          flexShrink: frame === "popover" ? 1 : undefined,
+          minHeight: 0,
           gap: frame === "screen" ? 12 : 8,
         },
         searchBox: {
@@ -254,8 +258,11 @@ export const SkillBrowser = memo(function SkillBrowser({
           alignItems: "center",
           justifyContent: "center",
         },
-        screenScroll: {
-          flex: 1,
+        scroll: {
+          flex: frame === "screen" ? 1 : undefined,
+          flexShrink: frame === "popover" ? 1 : undefined,
+          minHeight: 0,
+          maxHeight: frame === "popover" ? popoverScrollMaxHeight : undefined,
         },
         screenListContent: {
           gap: 16,
@@ -263,6 +270,7 @@ export const SkillBrowser = memo(function SkillBrowser({
         },
         popoverListContent: {
           gap: 12,
+          paddingBottom: 8,
         },
         section: {
           gap: 6,
@@ -421,6 +429,8 @@ export const SkillBrowser = memo(function SkillBrowser({
         },
         detailRoot: {
           flex: frame === "screen" ? 1 : undefined,
+          flexShrink: frame === "popover" ? 1 : undefined,
+          minHeight: 0,
           gap: frame === "screen" ? 12 : 10,
         },
         backButton: {
@@ -442,6 +452,7 @@ export const SkillBrowser = memo(function SkillBrowser({
         },
         detailPopoverContent: {
           gap: 10,
+          paddingBottom: 8,
         },
         detailHeader: {
           gap: 6,
@@ -541,7 +552,7 @@ export const SkillBrowser = memo(function SkillBrowser({
           color: colors.statusDanger ?? colors.foreground,
         },
       }),
-    [colors, frame, isCompact],
+    [colors, frame, isCompact, popoverScrollMaxHeight],
   );
 
   const renderSkillRow = (
@@ -677,123 +688,6 @@ export const SkillBrowser = memo(function SkillBrowser({
       return null;
     };
 
-    const detailBody = (
-      <View style={frame === "screen" ? styles.detailScreenContent : styles.detailPopoverContent}>
-        <View style={styles.detailHeader}>
-          <View style={styles.detailTitleRow}>
-            <Text style={styles.detailTitle} numberOfLines={frame === "popover" ? 2 : undefined}>
-              {userInvocable ? `/${name}` : name}
-            </Text>
-            <View style={styles.sourceBadge}>
-              <Text style={styles.sourceBadgeText}>{badgeLabel}</Text>
-            </View>
-          </View>
-
-          {description ? (
-            <Text
-              style={styles.detailDescription}
-              numberOfLines={frame === "popover" ? 4 : undefined}
-            >
-              {description}
-            </Text>
-          ) : null}
-        </View>
-
-        {isDiscovered && frame === "screen" && resolvedPath ? (
-          <View style={styles.pathCard}>
-            <Text style={styles.pathText} selectable>
-              {resolvedPath}
-            </Text>
-            <Pressable
-              testID="skills-copy-path-button"
-              accessibilityRole="button"
-              accessibilityLabel="Copy path"
-              onPress={() => void handleCopyPath(resolvedPath)}
-              style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.75 }]}
-            >
-              <Icon name="Copy" size={12} color={colors.foreground} />
-              <Text style={styles.secondaryButtonText}>Copy path</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {renderDetailContent()}
-
-        {userInvocable ? (
-          <>
-            <View style={styles.argsSection}>
-              <Text style={styles.argsLabel}>Arguments</Text>
-              <View style={styles.argsInputBox}>
-                <TextInput
-                  testID="skills-args-input"
-                  value={argsText}
-                  onChangeText={setArgsText}
-                  placeholder={argumentHint || "Optional arguments"}
-                  placeholderTextColor={colors.foregroundMuted}
-                  style={styles.argsInput}
-                />
-              </View>
-            </View>
-
-            <View style={styles.actionRow}>
-              <Pressable
-                testID="skills-invoke-button"
-                accessibilityRole="button"
-                accessibilityLabel={`Invoke ${name}`}
-                disabled={sending}
-                onPress={() => void handleInvoke(name)}
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  sending && { opacity: 0.6 },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <Text style={styles.primaryButtonText}>{sending ? "Sending…" : "Invoke"}</Text>
-              </Pressable>
-
-              {activeComposer ? (
-                <Pressable
-                  testID="skills-insert-button"
-                  accessibilityRole="button"
-                  accessibilityLabel={`Insert /${name}`}
-                  onPress={() => handleInsert(name)}
-                  style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.75 }]}
-                >
-                  <Icon name="CornerDownLeft" size={12} color={colors.foreground} />
-                  <Text style={styles.secondaryButtonText}>Insert</Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
-                testID="skills-detail-pin-button"
-                accessibilityRole="button"
-                accessibilityLabel={pinned ? `Unpin ${name}` : `Pin ${name} to Prompts`}
-                onPress={() => void onTogglePin(name)}
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  pinned && styles.secondaryButtonActive,
-                  pressed && { opacity: 0.75 },
-                ]}
-              >
-                <Icon name="Pin" size={12} color={pinned ? colors.accent : colors.foreground} />
-                <Text style={[styles.secondaryButtonText, pinned && { color: colors.accent }]}>
-                  {pinned ? "Pinned" : "Pin to Prompts"}
-                </Text>
-              </Pressable>
-            </View>
-
-            {invokeError ? <Text style={styles.errorText}>{invokeError}</Text> : null}
-          </>
-        ) : (
-          <View style={styles.noticeCard} testID="skills-model-only-notice">
-            <Text style={styles.noticeText}>
-              Model-invoked only. The agent invokes this skill automatically when relevant.
-            </Text>
-          </View>
-        )}
-      </View>
-    );
-
     return (
       <View style={styles.detailRoot}>
         <Pressable
@@ -807,11 +701,128 @@ export const SkillBrowser = memo(function SkillBrowser({
           <Text style={styles.backButtonText}>All skills</Text>
         </Pressable>
 
-        {frame === "screen" ? (
-          <ScrollView style={styles.screenScroll}>{detailBody}</ScrollView>
-        ) : (
-          detailBody
-        )}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={
+            frame === "screen" ? styles.detailScreenContent : styles.detailPopoverContent
+          }
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          nestedScrollEnabled
+        >
+          <View style={styles.detailHeader}>
+            <View style={styles.detailTitleRow}>
+              <Text style={styles.detailTitle} numberOfLines={frame === "popover" ? 2 : undefined}>
+                {userInvocable ? `/${name}` : name}
+              </Text>
+              <View style={styles.sourceBadge}>
+                <Text style={styles.sourceBadgeText}>{badgeLabel}</Text>
+              </View>
+            </View>
+
+            {description ? (
+              <Text
+                style={styles.detailDescription}
+                numberOfLines={frame === "popover" ? 4 : undefined}
+              >
+                {description}
+              </Text>
+            ) : null}
+          </View>
+
+          {isDiscovered && frame === "screen" && resolvedPath ? (
+            <View style={styles.pathCard}>
+              <Text style={styles.pathText} selectable>
+                {resolvedPath}
+              </Text>
+              <Pressable
+                testID="skills-copy-path-button"
+                accessibilityRole="button"
+                accessibilityLabel="Copy path"
+                onPress={() => void handleCopyPath(resolvedPath)}
+                style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.75 }]}
+              >
+                <Icon name="Copy" size={12} color={colors.foreground} />
+                <Text style={styles.secondaryButtonText}>Copy path</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {renderDetailContent()}
+
+          {userInvocable ? (
+            <>
+              <View style={styles.argsSection}>
+                <Text style={styles.argsLabel}>Arguments</Text>
+                <View style={styles.argsInputBox}>
+                  <TextInput
+                    testID="skills-args-input"
+                    value={argsText}
+                    onChangeText={setArgsText}
+                    placeholder={argumentHint || "Optional arguments"}
+                    placeholderTextColor={colors.foregroundMuted}
+                    style={styles.argsInput}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.actionRow}>
+                <Pressable
+                  testID="skills-invoke-button"
+                  accessibilityRole="button"
+                  accessibilityLabel={`Invoke ${name}`}
+                  disabled={sending}
+                  onPress={() => void handleInvoke(name)}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    sending && { opacity: 0.6 },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Text style={styles.primaryButtonText}>{sending ? "Sending…" : "Invoke"}</Text>
+                </Pressable>
+
+                {activeComposer ? (
+                  <Pressable
+                    testID="skills-insert-button"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Insert /${name}`}
+                    onPress={() => handleInsert(name)}
+                    style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.75 }]}
+                  >
+                    <Icon name="CornerDownLeft" size={12} color={colors.foreground} />
+                    <Text style={styles.secondaryButtonText}>Insert</Text>
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  testID="skills-detail-pin-button"
+                  accessibilityRole="button"
+                  accessibilityLabel={pinned ? `Unpin ${name}` : `Pin ${name} to Prompts`}
+                  onPress={() => void onTogglePin(name)}
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    pinned && styles.secondaryButtonActive,
+                    pressed && { opacity: 0.75 },
+                  ]}
+                >
+                  <Icon name="Pin" size={12} color={pinned ? colors.accent : colors.foreground} />
+                  <Text style={[styles.secondaryButtonText, pinned && { color: colors.accent }]}>
+                    {pinned ? "Pinned" : "Pin to Prompts"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {invokeError ? <Text style={styles.errorText}>{invokeError}</Text> : null}
+            </>
+          ) : (
+            <View style={styles.noticeCard} testID="skills-model-only-notice">
+              <Text style={styles.noticeText}>
+                Model-invoked only. The agent invokes this skill automatically when relevant.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       </View>
     );
   }
@@ -926,12 +937,6 @@ export const SkillBrowser = memo(function SkillBrowser({
     );
   };
 
-  const listBody = (
-    <View style={frame === "screen" ? styles.screenListContent : styles.popoverListContent}>
-      {renderListInner()}
-    </View>
-  );
-
   return (
     <View style={styles.root}>
       <View style={styles.searchBox}>
@@ -956,11 +961,17 @@ export const SkillBrowser = memo(function SkillBrowser({
         ) : null}
       </View>
 
-      {frame === "screen" ? (
-        <ScrollView style={styles.screenScroll}>{listBody}</ScrollView>
-      ) : (
-        listBody
-      )}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={
+          frame === "screen" ? styles.screenListContent : styles.popoverListContent
+        }
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        nestedScrollEnabled
+      >
+        {renderListInner()}
+      </ScrollView>
     </View>
   );
 });

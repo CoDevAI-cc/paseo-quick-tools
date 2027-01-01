@@ -192,6 +192,8 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
       StyleSheet.create({
         container: {
           width: isCompact ? "100%" : 320,
+          flexShrink: 1,
+          minHeight: 0,
           backgroundColor: isCompact ? "transparent" : (theme.colors.surface0 ?? "#111"),
           padding: isCompact ? 10 : 8,
           gap: isCompact ? 10 : 8,
