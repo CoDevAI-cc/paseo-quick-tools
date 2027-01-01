@@ -38,11 +38,13 @@ export function SkillsPanel({ agentId, params, theme, layout, navigation }: Plug
       StyleSheet.create({
         container: {
           flex: 1,
+          minHeight: 0,
           backgroundColor: theme.colors.surface0,
           padding: layout.compact ? 12 : 16,
         },
         inner: {
           flex: 1,
+          minHeight: 0,
           width: "100%",
           maxWidth: 760,
           alignSelf: "center",

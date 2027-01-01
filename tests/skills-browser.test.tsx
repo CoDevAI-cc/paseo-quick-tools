@@ -467,6 +467,7 @@ describe("useSkillsQuery cache & SkillBrowser / SkillsPanel", () => {
     );
 
     await waitFor(() => {
+      expect(getByTestId("skills-scroll-view")).toBeDefined();
       expect(getByText("Plugin")).toBeDefined();
       expect(getByTestId("skill-row-alpha:one")).toBeDefined();
       expect(getByTestId("skill-row-zeta:two")).toBeDefined();
@@ -475,6 +476,7 @@ describe("useSkillsQuery cache & SkillBrowser / SkillsPanel", () => {
     // Open detail view (shows plugin-specific badge "alpha"), then switch agentId -> resets to list
     fireEvent.click(getByTestId("skill-row-alpha:one"));
     await waitFor(() => {
+      expect(getByTestId("skills-scroll-view")).toBeDefined();
       expect(getByTestId("skills-back-button")).toBeDefined();
       expect(getByText("alpha")).toBeDefined();
     });
