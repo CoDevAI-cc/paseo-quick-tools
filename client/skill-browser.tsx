@@ -40,6 +40,7 @@ export interface SkillBrowserProps {
   frame: "popover" | "screen";
   agentId: string;
   showBuiltInCommands?: boolean;
+  tapRowToInsert?: boolean;
   activeComposer?: PluginComposer | null;
   globalItems: readonly QuickPromptItem[];
   onTogglePin: (skillName: string) => void | Promise<void | boolean>;
@@ -74,6 +75,7 @@ export const SkillBrowser = memo(function SkillBrowser({
   frame,
   agentId,
   showBuiltInCommands = true,
+  tapRowToInsert = false,
   activeComposer = null,
   globalItems,
   onTogglePin,
@@ -558,7 +560,13 @@ export const SkillBrowser = memo(function SkillBrowser({
           testID={`skill-row-${name}`}
           accessibilityRole="button"
           accessibilityLabel={userInvocable ? `/${name}` : name}
-          onPress={onOpen}
+          onPress={() => {
+            if (tapRowToInsert && frame === "popover" && userInvocable && activeComposer) {
+              handleInsert(name);
+            } else {
+              onOpen();
+            }
+          }}
           style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}
         >
           <View style={styles.rowTitleLine}>

@@ -560,5 +560,7 @@ export const quickPromptsSettings = defineSettings({
     enableSkills: z.boolean().catch(true).default(true),
     showBuiltInCommands: z.boolean().catch(true).default(true),
     enableAgents: z.boolean().catch(true).default(true),
+    insertSlashPrompts: z.boolean().catch(false).default(false),
+    tapSkillRowToInsert: z.boolean().catch(false).default(false),
   }),
 });

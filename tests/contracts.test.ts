@@ -49,6 +49,8 @@ describe("quick-tools contracts", () => {
       enableSkills: true,
       showBuiltInCommands: true,
       enableAgents: true,
+      insertSlashPrompts: false,
+      tapSkillRowToInsert: false,
     });
     expect(
       quickPromptsSettings.schema.parse({ aiSuggestions: false, enableSkills: false }),
@@ -60,6 +62,8 @@ describe("quick-tools contracts", () => {
       enableSkills: false,
       showBuiltInCommands: true,
       enableAgents: true,
+      insertSlashPrompts: false,
+      tapSkillRowToInsert: false,
     });
     expect(
       quickPromptsSettings.schema.parse({
@@ -67,6 +71,8 @@ describe("quick-tools contracts", () => {
         worktreeLabelColor: "amber",
         showBuiltInCommands: false,
         enableAgents: false,
+        insertSlashPrompts: true,
+        tapSkillRowToInsert: true,
       }),
     ).toEqual({
       aiSuggestions: true,
@@ -76,6 +82,8 @@ describe("quick-tools contracts", () => {
       enableSkills: true,
       showBuiltInCommands: false,
       enableAgents: false,
+      insertSlashPrompts: true,
+      tapSkillRowToInsert: true,
     });
     expect(WorkspaceLabelColorSchema.safeParse("invalid-color").success).toBe(false);
     expect(

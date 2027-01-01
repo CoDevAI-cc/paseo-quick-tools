@@ -33,8 +33,10 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
   const isReady = settings.status === "ready";
   const controlsDisabled = !isReady || settings.saving;
   const aiSuggestions = isReady ? settings.values.aiSuggestions : true;
+  const insertSlashPrompts = isReady ? (settings.values.insertSlashPrompts ?? false) : false;
   const enableSkills = isReady ? (settings.values.enableSkills ?? true) : true;
   const showBuiltInCommands = isReady ? (settings.values.showBuiltInCommands ?? true) : true;
+  const tapSkillRowToInsert = isReady ? (settings.values.tapSkillRowToInsert ?? false) : false;
   const enableAgents = isReady ? (settings.values.enableAgents ?? true) : true;
   const autoLabelWorkspaces = isReady ? settings.values.autoLabelWorkspaces : true;
   const localLabelColor: WorkspaceLabelColor = isReady
@@ -53,6 +55,15 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
     [settings],
   );
 
+  const toggleInsertSlashPrompts = useCallback(
+    (enabled: boolean) => {
+      if (settings.status === "ready") {
+        void settings.save({ ...settings.values, insertSlashPrompts: enabled }, settings.revision);
+      }
+    },
+    [settings],
+  );
+
   const toggleEnableSkills = useCallback(
     (enabled: boolean) => {
       if (settings.status === "ready") {
@@ -66,6 +77,15 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
     (enabled: boolean) => {
       if (settings.status === "ready") {
         void settings.save({ ...settings.values, showBuiltInCommands: enabled }, settings.revision);
+      }
+    },
+    [settings],
+  );
+
+  const toggleTapSkillRowToInsert = useCallback(
+    (enabled: boolean) => {
+      if (settings.status === "ready") {
+        void settings.save({ ...settings.values, tapSkillRowToInsert: enabled }, settings.revision);
       }
     },
     [settings],
@@ -197,6 +217,14 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
             disabled={controlsDisabled}
             onValueChange={toggleAiSuggestions}
           />
+          <SettingsSwitch
+            testID="settings-insert-slash-prompts"
+            label="Insert Slash Prompts"
+            hint="Insert fixed /skill prompts into the composer instead of sending immediately."
+            value={insertSlashPrompts}
+            disabled={controlsDisabled}
+            onValueChange={toggleInsertSlashPrompts}
+          />
           <SettingsAction
             label="Manage Prompts"
             hint="Configure global quick prompts, shortcuts, and rule conditions"
@@ -220,6 +248,14 @@ export function QuickPromptsSettingsScreen({ theme }: PluginSurfaceProps) {
             value={showBuiltInCommands}
             disabled={controlsDisabled || !enableSkills}
             onValueChange={toggleShowBuiltInCommands}
+          />
+          <SettingsSwitch
+            testID="settings-tap-skill-row-insert"
+            label="Tap Skill Row to Insert"
+            hint="Tapping a skill row in the popover inserts /skill into the composer instead of opening details."
+            value={tapSkillRowToInsert}
+            disabled={controlsDisabled || !enableSkills}
+            onValueChange={toggleTapSkillRowToInsert}
           />
         </SettingsCard>
       </SettingsSection>
