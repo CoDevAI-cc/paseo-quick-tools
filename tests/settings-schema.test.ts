@@ -72,6 +72,8 @@ describe("settings schema evolution & pure RPC contracts", () => {
       enableSkills: true,
       showBuiltInCommands: true,
       enableAgents: true,
+      insertSlashPrompts: false,
+      tapSkillRowToInsert: false,
     });
   });
 
@@ -87,6 +89,8 @@ describe("settings schema evolution & pure RPC contracts", () => {
         enableSkills: { type: "boolean", default: true },
         showBuiltInCommands: { type: "boolean", default: true },
         enableAgents: { type: "boolean", default: true },
+        insertSlashPrompts: { type: "boolean", default: false },
+        tapSkillRowToInsert: { type: "boolean", default: false },
       },
     });
   });

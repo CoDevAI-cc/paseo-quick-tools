@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import { useComposers, useSettings } from "@getpaseo/plugin/client";
+import { useComposers, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { QuickToolsPopover, clearLastAssistantTextCache } from "../client/popover.js";
 import { QuickPromptsSettingsScreen } from "../client/settings-screen.js";
 import { executeQuickPrompt } from "../client/prompt-executor.js";
@@ -566,6 +566,123 @@ describe("QuickToolsPopover", () => {
     expect(desktopChipStyle.minHeight).toBe("32px");
     expect(desktopChipStyle.width).toBe("48.8%");
   });
+
+  it("inserts fixed /skill prompts into composer instead of sending when insertSlashPrompts is enabled", async () => {
+    const mockComposer = {
+      prompt: "",
+      setPrompt: vi.fn(),
+      insertText: vi.fn(),
+      focus: vi.fn().mockResolvedValue(undefined),
+      setModel: vi.fn(async () => {}),
+    };
+    vi.mocked(useComposers).mockReturnValue([mockComposer] as any);
+    vi.mocked(useSettings).mockReturnValue({
+      ...STABLE_SETTINGS,
+      values: {
+        ...STABLE_SETTINGS.values,
+        insertSlashPrompts: true,
+      },
+    } as any);
+
+    const originalUseRpc = vi.mocked(useRpc).getMockImplementation();
+    vi.mocked(useRpc).mockImplementation((contract: any) => {
+      if (contract.name.includes("global.get")) {
+        return vi.fn().mockResolvedValue({
+          items: [
+            {
+              id: "slash-fixed",
+              label: "Deploy",
+              content: "  /deploy-check  ",
+              triggerType: "fixed",
+              enabled: true,
+              createdAt: 1,
+              order: 0,
+            },
+            {
+              id: "plain-fixed",
+              label: "Continue",
+              content: "Please continue.",
+              triggerType: "fixed",
+              enabled: true,
+              createdAt: 2,
+              order: 1,
+            },
+          ],
+        });
+      }
+      return originalUseRpc ? originalUseRpc(contract) : vi.fn().mockResolvedValue({});
+    });
+
+    const close = vi.fn();
+    try {
+      const { getByTestId } = render(
+        <QuickToolsPopover
+          workspaceId="ws-1"
+          agentId="agent-1"
+          theme={DARK_THEME}
+          host={{ id: "host-1", label: "Local" }}
+          layout={{ compact: false, platform: "web" }}
+          close={close}
+          context="agent"
+        />,
+      );
+
+      fireEvent.click(await waitFor(() => getByTestId("quick-prompt-chip-slash-fixed")));
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(mockComposer.setPrompt).toHaveBeenCalledWith("/deploy-check ");
+      expect(executeQuickPrompt).not.toHaveBeenCalled();
+
+      fireEvent.click(getByTestId("quick-prompt-chip-plain-fixed"));
+      await waitFor(() => {
+        expect(executeQuickPrompt).toHaveBeenCalledWith(
+          expect.objectContaining({
+            item: expect.objectContaining({ id: "plain-fixed" }),
+          }),
+        );
+      });
+    } finally {
+      if (originalUseRpc) {
+        vi.mocked(useRpc).mockImplementation(originalUseRpc);
+      }
+    }
+  });
+
+  it("inserts /skill when tapping a skill row in the popover if tapSkillRowToInsert is enabled", async () => {
+    const mockComposer = {
+      prompt: "",
+      setPrompt: vi.fn(),
+      insertText: vi.fn(),
+      focus: vi.fn().mockResolvedValue(undefined),
+      setModel: vi.fn(async () => {}),
+    };
+    vi.mocked(useComposers).mockReturnValue([mockComposer] as any);
+    vi.mocked(useSettings).mockReturnValue({
+      ...STABLE_SETTINGS,
+      values: {
+        ...STABLE_SETTINGS.values,
+        tapSkillRowToInsert: true,
+      },
+    } as any);
+    const close = vi.fn();
+
+    const { getByTestId } = render(
+      <QuickToolsPopover
+        workspaceId="ws-1"
+        agentId="agent-1"
+        theme={DARK_THEME}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+        close={close}
+        context="agent"
+      />,
+    );
+
+    fireEvent.click(await waitFor(() => getByTestId("quick-tools-tab-skills")));
+    fireEvent.click(await waitFor(() => getByTestId("skill-row-deploy-check")));
+    expect(mockComposer.setPrompt).toHaveBeenCalledWith("/deploy-check ");
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(mockSkillsReadRpc).not.toHaveBeenCalled();
+  });
 });
 
 describe("QuickPromptsSettingsScreen", () => {
@@ -681,5 +798,43 @@ describe("QuickPromptsSettingsScreen", () => {
         }
       ).disabled,
     ).toBe(true);
+    expect(
+      (
+        getByTestId("settings-switch-Tap Skill Row to Insert") as unknown as {
+          disabled: boolean;
+        }
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("renders and saves Insert Slash Prompts and Tap Skill Row to Insert toggles", () => {
+    const { getByTestId } = render(
+      <QuickPromptsSettingsScreen
+        theme={{ colors: { foreground: "#fff" } } as any}
+        host={{ id: "host-1", label: "Local" }}
+        layout={{ compact: false, platform: "web" }}
+      />,
+    );
+
+    const insertSlashBtn = getByTestId("settings-switch-Insert Slash Prompts") as unknown as {
+      disabled: boolean;
+    };
+    const tapSkillRowBtn = getByTestId("settings-switch-Tap Skill Row to Insert") as unknown as {
+      disabled: boolean;
+    };
+    expect(insertSlashBtn.disabled).toBe(false);
+    expect(tapSkillRowBtn.disabled).toBe(false);
+
+    fireEvent.click(insertSlashBtn as any);
+    expect(mockSaveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ insertSlashPrompts: true }),
+      "rev-1",
+    );
+
+    fireEvent.click(tapSkillRowBtn as any);
+    expect(mockSaveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ tapSkillRowToInsert: true }),
+      "rev-1",
+    );
   });
 });

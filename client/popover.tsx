@@ -15,6 +15,7 @@ import { executeQuickPrompt } from "./prompt-executor.js";
 import { PROMPT_COLOR_PALETTE } from "./color-palette.js";
 import { SkillBrowser } from "./skill-browser.js";
 import { toggleSkillPin } from "./skill-pin.js";
+import { insertPromptToComposer } from "./use-agents-hub.js";
 import { countSkillEntries, useSkillsQuery } from "./use-skills.js";
 import {
   quickPromptsSettings,
@@ -137,9 +138,13 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
 
   const settings = useSettings(quickPromptsSettings);
   const aiSuggestions = settings.status === "ready" ? settings.values.aiSuggestions : true;
+  const insertSlashPrompts =
+    settings.status === "ready" ? (settings.values.insertSlashPrompts ?? false) : false;
   const enableSkills = settings.status === "ready" ? (settings.values.enableSkills ?? true) : true;
   const showBuiltInCommands =
     settings.status === "ready" ? (settings.values.showBuiltInCommands ?? true) : true;
+  const tapSkillRowToInsert =
+    settings.status === "ready" ? (settings.values.tapSkillRowToInsert ?? false) : false;
 
   // Silently prefetch skills as soon as popover mounts
   const skillsQuery = useSkillsQuery(agentId, enableSkills);
@@ -160,6 +165,17 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
 
   const handleSelectPrompt = useCallback(
     async (item: QuickPromptItem) => {
+      const trimmedContent = item.content.trim();
+      if (
+        insertSlashPrompts &&
+        activeComposer &&
+        item.triggerType === "fixed" &&
+        trimmedContent.startsWith("/")
+      ) {
+        close();
+        insertPromptToComposer(activeComposer, `${trimmedContent} `);
+        return;
+      }
       close();
       await executeQuickPrompt({
         item,
@@ -169,7 +185,7 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
         onToastError: (msg) => toast.error(msg),
       });
     },
-    [activeComposer, agentId, close, paseo, toast],
+    [activeComposer, agentId, close, insertSlashPrompts, paseo, toast],
   );
 
   const handleTogglePin = useCallback(
@@ -440,6 +456,7 @@ export const QuickToolsPopover = memo(function QuickToolsPopover({
           frame="popover"
           agentId={agentId}
           showBuiltInCommands={showBuiltInCommands}
+          tapRowToInsert={tapSkillRowToInsert}
           activeComposer={activeComposer}
           globalItems={globalItems}
           onTogglePin={handleTogglePin}

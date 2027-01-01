@@ -564,4 +564,61 @@ describe("useSkillsQuery cache & SkillBrowser / SkillsPanel", () => {
       expect(getByText("b:1")).toBeDefined();
     });
   });
+
+  it("inserts on row tap only when tapRowToInsert, popover frame, userInvocable, and activeComposer are all satisfied", async () => {
+    const composer = {
+      prompt: "",
+      setPrompt: vi.fn(),
+      insertText: vi.fn(),
+      focus: vi.fn().mockResolvedValue(undefined),
+    } as any;
+    const onInserted = vi.fn();
+
+    // Screen frame with tapRowToInsert still opens detail view
+    const screenRender = render(
+      <SkillBrowser
+        frame="screen"
+        agentId="agent-1"
+        tapRowToInsert={true}
+        activeComposer={composer}
+        globalItems={[]}
+        onTogglePin={vi.fn()}
+        onInserted={onInserted}
+        theme={THEME}
+        layout={{ compact: false, platform: "web" }}
+      />,
+    );
+
+    await waitFor(() => expect(screenRender.getByTestId("skill-row-release-check")).toBeDefined());
+    fireEvent.click(screenRender.getByTestId("skill-row-release-check"));
+    await waitFor(() => expect(screenRender.getByTestId("skills-back-button")).toBeDefined());
+    expect(composer.setPrompt).not.toHaveBeenCalled();
+    expect(onInserted).not.toHaveBeenCalled();
+    screenRender.unmount();
+
+    // Popover frame with tapRowToInsert inserts user-invocable skill, while model-only still opens details
+    const popoverRender = render(
+      <SkillBrowser
+        frame="popover"
+        agentId="agent-1"
+        tapRowToInsert={true}
+        activeComposer={composer}
+        globalItems={[]}
+        onTogglePin={vi.fn()}
+        onInserted={onInserted}
+        theme={THEME}
+        layout={{ compact: false, platform: "web" }}
+      />,
+    );
+
+    await waitFor(() => expect(popoverRender.getByTestId("skill-row-release-check")).toBeDefined());
+    fireEvent.click(popoverRender.getByTestId("skill-row-release-check"));
+    expect(composer.setPrompt).toHaveBeenCalledWith("/release-check ");
+    expect(onInserted).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(popoverRender.getByTestId("skill-row-checkout-guard"));
+    await waitFor(() =>
+      expect(popoverRender.getByTestId("skills-model-only-notice")).toBeDefined(),
+    );
+  });
 });
